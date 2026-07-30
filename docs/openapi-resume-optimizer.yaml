@@ -1,0 +1,298 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Resume Optimizer API
+  version: 1.0.0
+  description: |
+    Job-specific resume optimization engine. Produces optimized snapshots, scores,
+    change reports, and recommendations without mutating the original profile.
+servers:
+  - url: /api/v1
+    description: API v1
+tags:
+  - name: Resume Optimizer
+paths:
+  /resume-optimizer/optimize/{profileId}/{jobId}:
+    post:
+      tags: [Resume Optimizer]
+      summary: Optimize resume snapshot for a job
+      operationId: optimizeResume
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptimizeRequest'
+      responses:
+        '200':
+          description: Optimization report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizationResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Profile or job not found
+  /resume-optimizer/{optimizationId}:
+    get:
+      tags: [Resume Optimizer]
+      summary: Get optimization by id
+      operationId: getOptimization
+      parameters:
+        - name: optimizationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Stored report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizationResponse'
+        '404':
+          description: Not found
+  /resume-optimizer/history/{profileId}:
+    get:
+      tags: [Resume Optimizer]
+      summary: Optimization history for a profile
+      operationId: optimizationHistory
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: History list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryResponse'
+  /resume-optimizer/{optimizationId}/rollback:
+    post:
+      tags: [Resume Optimizer]
+      summary: Mark optimization version rolled back
+      operationId: rollbackOptimization
+      parameters:
+        - name: optimizationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Rolled back report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizationResponse'
+components:
+  schemas:
+    OptimizeRequest:
+      type: object
+      properties:
+        exportFormat:
+          type: string
+          enum: [JSON, MARKDOWN, TEXT]
+        parentOptimizationId:
+          type: string
+          format: uuid
+          nullable: true
+    OptimizationScore:
+      type: object
+      properties:
+        scoreBefore:
+          type: number
+        scoreAfter:
+          type: number
+        scoreDelta:
+          type: number
+        keywordCoverageBefore:
+          type: number
+        keywordCoverageAfter:
+          type: number
+    ExperienceBullet:
+      type: object
+      properties:
+        title:
+          type: string
+        company:
+          type: string
+        enhancedBullets:
+          type: string
+    OptimizedResume:
+      type: object
+      properties:
+        displayName:
+          type: string
+        headline:
+          type: string
+        summary:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        location:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+        experiences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExperienceBullet'
+        achievements:
+          type: array
+          items:
+            type: string
+        atsKeywords:
+          type: array
+          items:
+            type: string
+    ChangeItem:
+      type: object
+      properties:
+        section:
+          type: string
+        changeType:
+          type: string
+        before:
+          type: string
+        after:
+          type: string
+        rationale:
+          type: string
+    ChangeReport:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeItem'
+    OptimizationResponse:
+      type: object
+      properties:
+        optimizationId:
+          type: string
+          format: uuid
+        profileId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+        parentOptimizationId:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          enum: [SUCCEEDED, PARTIAL, FAILED, ROLLED_BACK]
+        rolledBack:
+          type: boolean
+        scores:
+          $ref: '#/components/schemas/OptimizationScore'
+        originalSnapshot:
+          $ref: '#/components/schemas/OptimizedResume'
+        optimizedResume:
+          $ref: '#/components/schemas/OptimizedResume'
+        changeReport:
+          $ref: '#/components/schemas/ChangeReport'
+        missingKeywords:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+        explanation:
+          type: string
+        promptName:
+          type: string
+        promptVersion:
+          type: string
+        aiProvider:
+          type: string
+        exportFormat:
+          type: string
+          enum: [JSON, MARKDOWN, TEXT]
+        exportPayload:
+          type: string
+        metrics:
+          type: object
+          additionalProperties: true
+        auditTrail:
+          type: array
+          items:
+            type: string
+        durationMs:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+    HistoryItem:
+      type: object
+      properties:
+        optimizationId:
+          type: string
+          format: uuid
+        profileId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+        status:
+          type: string
+        rolledBack:
+          type: boolean
+        scoreBefore:
+          type: number
+        scoreAfter:
+          type: number
+        scoreDelta:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+    HistoryResponse:
+      type: object
+      properties:
+        profileId:
+          type: string
+          format: uuid
+        count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryItem'

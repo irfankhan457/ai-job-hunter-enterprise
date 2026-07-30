@@ -1,0 +1,294 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Application Management API
+  version: 1.0.0
+  description: |
+    Production application management engine. Links profile, job, and optional resume optimization.
+servers:
+  - url: /api/v1
+tags:
+  - name: Application Management
+paths:
+  /applications:
+    post:
+      tags: [Application Management]
+      summary: Create application
+      operationId: createApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApplicationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '409':
+          description: Duplicate profile+job application
+  /applications/{id}:
+    get:
+      tags: [Application Management]
+      summary: Get application
+      operationId: getApplication
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+      responses:
+        '200':
+          description: Application detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '404':
+          description: Not found
+  /applications/{id}/status:
+    put:
+      tags: [Application Management]
+      summary: Update application status
+      operationId: updateApplicationStatus
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusUpdateRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResponse'
+        '400':
+          description: Invalid transition
+  /applications/profile/{profileId}:
+    get:
+      tags: [Application Management]
+      summary: List applications for profile
+      operationId: listApplicationsByProfile
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Summary list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationSummary'
+  /applications/dashboard:
+    get:
+      tags: [Application Management]
+      summary: Dashboard metrics
+      operationId: applicationDashboard
+      responses:
+        '200':
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+components:
+  parameters:
+    ApplicationId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    ApplicationStatus:
+      type: string
+      enum:
+        - DRAFT
+        - SAVED
+        - PREPARING
+        - APPLIED
+        - SCREENING
+        - INTERVIEW
+        - OFFER
+        - ACCEPTED
+        - REJECTED
+        - WITHDRAWN
+    CreateApplicationRequest:
+      type: object
+      required: [profileId, jobId]
+      properties:
+        profileId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        resumeOptimizationId:
+          type: string
+          format: uuid
+          nullable: true
+        coverLetterRef:
+          type: string
+          format: uuid
+          nullable: true
+        recruiterName:
+          type: string
+        recruiterEmail:
+          type: string
+        recruiterPhone:
+          type: string
+        recruiterCompany:
+          type: string
+        initialNote:
+          type: string
+        followUpAt:
+          type: string
+          format: date-time
+        interview:
+          $ref: '#/components/schemas/InterviewInput'
+        offer:
+          $ref: '#/components/schemas/OfferInput'
+    StatusUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        reason:
+          type: string
+        interview:
+          $ref: '#/components/schemas/InterviewInput'
+        offer:
+          $ref: '#/components/schemas/OfferInput'
+        recruiter:
+          type: object
+          properties:
+            name: { type: string }
+            email: { type: string }
+            phone: { type: string }
+            company: { type: string }
+        followUpAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+    InterviewInput:
+      type: object
+      properties:
+        interviewType: { type: string }
+        scheduledAt: { type: string, format: date-time }
+        location: { type: string }
+        interviewers: { type: string }
+        outcome: { type: string }
+        notes: { type: string }
+        status: { type: string }
+    OfferInput:
+      type: object
+      properties:
+        amount: { type: number }
+        currency: { type: string }
+        deadline: { type: string, format: date-time }
+        notes: { type: string }
+    ApplicationSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        profileId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        titleSnapshot: { type: string }
+        companySnapshot: { type: string }
+        nextFollowUpAt: { type: string, format: date-time }
+        nextInterviewAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        tenantId: { type: string, format: uuid }
+        ownerUserId: { type: string, format: uuid }
+        profileId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        resumeOptimizationId: { type: string, format: uuid, nullable: true }
+        coverLetterRef: { type: string, format: uuid, nullable: true }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        statusVersion: { type: integer }
+        rowVersion: { type: integer, format: int64 }
+        titleSnapshot: { type: string }
+        companySnapshot: { type: string }
+        recruiterName: { type: string }
+        recruiterEmail: { type: string }
+        recruiterPhone: { type: string }
+        recruiterCompany: { type: string }
+        appliedAt: { type: string, format: date-time }
+        interviewCount: { type: integer }
+        nextInterviewAt: { type: string, format: date-time }
+        nextFollowUpAt: { type: string, format: date-time }
+        offerAmount: { type: number }
+        offerCurrency: { type: string }
+        offerDeadline: { type: string, format: date-time }
+        offerNotes: { type: string }
+        rejectionReason: { type: string }
+        rejectedAt: { type: string, format: date-time }
+        withdrawalReason: { type: string }
+        withdrawnAt: { type: string, format: date-time }
+        notes:
+          type: array
+          items:
+            type: object
+        interviews:
+          type: array
+          items:
+            type: object
+        followUps:
+          type: array
+          items:
+            type: object
+        timeline:
+          type: array
+          items:
+            type: object
+        activityHistory:
+          type: array
+          items:
+            type: object
+        metrics:
+          type: object
+          additionalProperties: true
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    DashboardResponse:
+      type: object
+      properties:
+        totalApplications: { type: integer, format: int64 }
+        countsByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        openFollowUps: { type: integer, format: int64 }
+        upcomingInterviews: { type: integer, format: int64 }
+        offers: { type: integer, format: int64 }
+        rejections: { type: integer, format: int64 }
+        withdrawals: { type: integer, format: int64 }
+        recent:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationSummary'
+        needingFollowUp:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationSummary'
+        metrics:
+          type: object
+          additionalProperties: true

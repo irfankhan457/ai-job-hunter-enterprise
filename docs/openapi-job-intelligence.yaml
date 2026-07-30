@@ -1,0 +1,134 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Job Intelligence API
+  version: 1.0.0
+  description: Job normalization, AI classification (via ai-platform), and profile matching.
+servers:
+  - url: /
+paths:
+  /api/v1/job-intelligence/jobs:
+    post:
+      tags: [Job Intelligence]
+      summary: Create / normalize a job
+      operationId: createJobIntelligenceJob
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateJobRequest'
+      responses:
+        '201':
+          description: Created or existing duplicate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+  /api/v1/job-intelligence/match/{profileId}:
+    post:
+      tags: [Job Intelligence]
+      summary: Match profile to jobs
+      operationId: matchProfileToJobs
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ranked matches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchBatchResponse'
+  /api/v1/job-intelligence/matches/{profileId}:
+    get:
+      tags: [Job Intelligence]
+      summary: List stored matches
+      operationId: listJobMatches
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Match list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MatchResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CreateJobRequest:
+      type: object
+      required: [title, company, description]
+      properties:
+        title: { type: string }
+        company: { type: string }
+        location: { type: string }
+        description: { type: string }
+        applyUrl: { type: string }
+        externalId: { type: string }
+    JobResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        company: { type: string }
+        skills:
+          type: array
+          items: { type: string }
+        salaryMin: { type: integer }
+        salaryMax: { type: integer }
+        remoteAllowed: { type: boolean }
+        visaSponsorship: { type: boolean }
+        seniority: { type: string }
+        jobFamily: { type: string }
+        duplicate: { type: boolean }
+        contentHash: { type: string }
+    MatchBatchResponse:
+      type: object
+      properties:
+        profileId: { type: string, format: uuid }
+        jobCount: { type: integer }
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchResponse'
+    MatchResponse:
+      type: object
+      properties:
+        matchId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        jobTitle: { type: string }
+        company: { type: string }
+        matchScore: { type: number }
+        priorityScore: { type: number }
+        interviewProbability: { type: number }
+        rank: { type: integer }
+        missingSkills:
+          type: array
+          items: { type: string }
+        recommendedLearning:
+          type: array
+          items: { type: string }
+        explanation: { type: string }
+        explanationAi: { type: string }

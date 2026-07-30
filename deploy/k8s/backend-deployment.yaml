@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aijh-backend
+  namespace: ai-job-hunter
+  labels:
+    app: aijh-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aijh-backend
+  template:
+    metadata:
+      labels:
+        app: aijh-backend
+    spec:
+      containers:
+        - name: backend
+          image: aijh/backend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: aijh-config
+            - secretRef:
+                name: aijh-secrets
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 45
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aijh-backend
+  namespace: ai-job-hunter
+spec:
+  selector:
+    app: aijh-backend
+  ports:
+    - port: 8080
+      targetPort: 8080

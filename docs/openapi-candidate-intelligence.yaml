@@ -1,0 +1,113 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Candidate Intelligence API
+  version: 1.0.0
+  description: Intelligent career understanding for Profile Intelligence profiles. AI only via ai-platform.
+servers:
+  - url: /
+paths:
+  /api/v1/candidate-intelligence/analyze/{profileId}:
+    post:
+      tags: [Candidate Intelligence]
+      summary: Analyze a profile
+      operationId: analyzeCandidate
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Intelligence report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+        '404':
+          description: Profile not found
+  /api/v1/candidate-intelligence/{analysisId}:
+    get:
+      tags: [Candidate Intelligence]
+      summary: Get stored analysis
+      operationId: getCandidateAnalysis
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: analysisId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Stored report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AnalysisResponse:
+      type: object
+      properties:
+        analysisId: { type: string, format: uuid }
+        profileId: { type: string, format: uuid }
+        status: { type: string, enum: [SUCCEEDED, PARTIAL, FAILED] }
+        primaryDomain: { type: string }
+        primaryRole: { type: string }
+        seniority: { type: string }
+        specialization: { type: string }
+        normalizedSkills:
+          type: array
+          items: { type: string }
+        duplicateSkillsRemoved:
+          type: array
+          items: { type: string }
+        technologyTaxonomy:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+        technicalStackGroups:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+        missingSkills:
+          type: array
+          items: { type: string }
+        candidateSummary: { type: string }
+        careerTimeline:
+          type: array
+          items: { type: object }
+        careerStrengthScore: { type: number, format: double }
+        profileQualityScore: { type: number, format: double }
+        resumeCompletenessScore: { type: number, format: double }
+        weaknesses:
+          type: array
+          items: { type: string }
+        recommendedLearning:
+          type: array
+          items: { type: string }
+        atsKeywords:
+          type: array
+          items: { type: string }
+        aiExplanation: { type: string }
+        promptName: { type: string }
+        promptVersion: { type: string }
+        aiProvider: { type: string }
+        auditTrail:
+          type: array
+          items: { type: string }
+        durationMs: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }

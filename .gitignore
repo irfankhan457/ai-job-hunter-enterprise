@@ -1,0 +1,65 @@
+# Build
+**/build/
+**/.gradle/
+**/out/
+**/target/
+**/bin/
+*.class
+*.jar
+*.war
+*.ear
+!gradle/wrapper/gradle-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+.project
+.classpath
+.settings/
+.factorypath
+
+# Node
+**/node_modules/
+**/dist/
+**/.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Env & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.p12
+*.jks
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs & temp
+logs/
+*.log
+tmp/
+temp/
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+
+# Docker volumes
+.data/
+
+# Local tooling
+.tools/
+
+# Generated
+frontend/src/api/generated/

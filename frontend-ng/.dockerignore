@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.git/
+.angular/
+*.log
+.DS_Store
+coverage/
+.idea/
+*.md
+!README.md

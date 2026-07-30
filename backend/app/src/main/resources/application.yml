@@ -1,0 +1,237 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: ai-job-hunter-enterprise
+  profiles:
+    default: local
+  servlet:
+    multipart:
+      # Align with Document Platform MAX_BYTES (25MB); reject oversized bodies early
+      max-file-size: ${MULTIPART_MAX_FILE_SIZE:25MB}
+      max-request-size: ${MULTIPART_MAX_REQUEST_SIZE:26MB}
+  datasource:
+    # No embedded secret defaults — DATABASE_* must be provided by the environment
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 2
+      pool-name: aijh-pool
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        batch_versioned_data: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+  threads:
+    virtual:
+      enabled: true
+  ai:
+    openai:
+      api-key: ${XAI_API_KEY:}
+      base-url: ${XAI_BASE_URL:https://api.x.ai}
+      chat:
+        options:
+          model: ${XAI_MODEL:grok-4.5}
+          temperature: 0.3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+app:
+  cors:
+    origins: ${APP_CORS_ORIGINS}
+  security:
+    jwt:
+      # Required env: JWT_SECRET (min 32 chars). No default value.
+      secret: ${JWT_SECRET}
+      access-token-minutes: ${JWT_ACCESS_TOKEN_MINUTES:15}
+      refresh-token-days: ${JWT_REFRESH_TOKEN_DAYS:14}
+      issuer: ai-job-hunter
+  ai:
+    enabled: ${AI_ENABLED:true}
+    provider: spring-ai-xai
+    api-key: ${XAI_API_KEY:}
+    base-url: ${XAI_BASE_URL:https://api.x.ai}
+    model: ${XAI_MODEL:grok-4.5}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:60}
+    monthly-token-limit: ${AI_MONTHLY_TOKEN_LIMIT:500000}
+  matching:
+    llm-explanations-enabled: ${MATCHING_LLM_EXPLANATIONS:false}
+  job-intelligence:
+    ai:
+      # Cap AI match explanations to top-K by priority (deterministic scores still for all jobs)
+      explain-top-k: ${JOB_INTELLIGENCE_AI_EXPLAIN_TOP_K:5}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${SMTP_FROM:noreply@aijobhunter.local}
+  billing:
+    stripe-enabled: ${BILLING_STRIPE_ENABLED:false}
+    stripe-webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+  redis:
+    enabled: ${APP_REDIS_ENABLED:true}
+  rate-limit:
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:30}
+    ai-per-minute: ${RATE_LIMIT_AI_PER_MINUTE:20}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SPRINGDOC_ENABLED:true}
+
+logging:
+  pattern:
+    console: "%d{ISO8601} [%thread] %-5level %logger{36} correlationId=%X{correlationId} - %msg%n"
+  level:
+    root: INFO
+    com.aijobhunter: INFO
+    org.springframework.security: WARN
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+app:
+  redis:
+    enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+app:
+  redis:
+    enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:aijh;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  ai:
+    openai:
+      api-key: unused-in-tests
+      base-url: http://127.0.0.1:9
+      chat:
+        options:
+          model: grok-4.5
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+
+app:
+  cors:
+    origins: http://localhost:4200
+  redis:
+    enabled: false
+  ai:
+    enabled: false
+    provider: spring-ai-xai
+    api-key: ""
+  ai-platform:
+    providers: stub
+  candidate-intelligence:
+    ai:
+      provider: stub
+      failover: stub
+  job-intelligence:
+    ai:
+      provider: stub
+      failover: stub
+  resume-optimizer:
+    ai:
+      provider: stub
+      failover: stub
+  documents:
+    storage:
+      provider: local
+      local-root: ${java.io.tmpdir}/aijh-test-documents
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+  rate-limit:
+    auth-per-minute: 1000
+    ai-per-minute: 1000

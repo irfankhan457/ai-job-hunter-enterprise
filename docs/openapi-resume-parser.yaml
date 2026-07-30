@@ -1,0 +1,135 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Resume Parser API
+  version: 1.0.0
+  description: Deterministic resume parsing from Document Platform documents. No AI/LLM.
+servers:
+  - url: /
+paths:
+  /api/v1/resume-parser/parse/{documentId}:
+    post:
+      tags: [Resume Parser]
+      summary: Parse a document by Document Platform id
+      operationId: parseResume
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: syncProfile
+          in: query
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Parse completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParseResponse'
+        '400':
+          description: Unsupported or unreadable document
+        '404':
+          description: Document not found
+  /api/v1/resume-parser/{parseId}:
+    get:
+      tags: [Resume Parser]
+      summary: Get parse result
+      operationId: getParseResult
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: parseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParseResponse'
+        '404':
+          description: Not found
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ParseResponse:
+      type: object
+      properties:
+        parseId: { type: string, format: uuid }
+        documentId: { type: string, format: uuid }
+        status: { type: string, enum: [SUCCEEDED, PARTIAL, FAILED] }
+        confidenceScore: { type: number, format: double }
+        warnings:
+          type: array
+          items: { type: string }
+        parsingMetadata:
+          type: object
+          additionalProperties: true
+        resume:
+          $ref: '#/components/schemas/CandidateResume'
+        profileId:
+          type: string
+          format: uuid
+          nullable: true
+        completedAt: { type: string, format: date-time }
+    CandidateResume:
+      type: object
+      properties:
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        location: { type: string }
+        linkedIn: { type: string }
+        github: { type: string }
+        portfolio: { type: string }
+        summary: { type: string }
+        skills:
+          type: array
+          items: { type: string }
+        technicalSkills:
+          type: array
+          items: { type: string }
+        softSkills:
+          type: array
+          items: { type: string }
+        experience:
+          type: array
+          items: { type: object }
+        education:
+          type: array
+          items: { type: object }
+        certifications:
+          type: array
+          items: { type: string }
+        languages:
+          type: array
+          items: { type: string }
+        projects:
+          type: array
+          items: { type: object }
+        awards:
+          type: array
+          items: { type: string }
+        publications:
+          type: array
+          items: { type: string }
+        patents:
+          type: array
+          items: { type: string }
+        achievements:
+          type: array
+          items: { type: string }

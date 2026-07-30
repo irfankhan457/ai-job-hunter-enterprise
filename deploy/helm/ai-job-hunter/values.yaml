@@ -1,0 +1,50 @@
+image:
+  backend: aijh/backend:1.0.0
+  frontend: aijh/frontend:1.0.0
+  pullPolicy: IfNotPresent
+
+replicaCount:
+  backend: 2
+  frontend: 2
+
+service:
+  backendPort: 8080
+  frontendPort: 80
+
+ingress:
+  enabled: false
+  host: app.example.com
+
+env:
+  SPRING_PROFILES_ACTIVE: docker
+  REDIS_HOST: aijh-redis
+  REDIS_PORT: "6379"
+  XAI_BASE_URL: https://api.x.ai/v1
+  XAI_MODEL: grok-4.5
+  AI_ENABLED: "true"
+  APP_CORS_ORIGINS: https://app.example.com
+
+secrets:
+  DATABASE_URL: jdbc:postgresql://aijh-postgres:5432/aijobhunter
+  DATABASE_USER: aijh
+  # Replace before deploy — placeholders are rejected at startup
+  DATABASE_PASSWORD: "<set-strong-unique-password>"
+  JWT_SECRET: "<openssl-rand-base64-48-min-32-chars>"
+  REDIS_PASSWORD: "<set-redis-auth-password>"
+  XAI_API_KEY: ""
+
+resources:
+  backend:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  frontend:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi

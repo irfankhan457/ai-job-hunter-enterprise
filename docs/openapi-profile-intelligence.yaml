@@ -1,0 +1,277 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Profile Intelligence API
+  version: 1.0.0
+  description: |
+    Canonical candidate profile (Candidate Intelligence Engine).
+    No resume parsing, AI, or job search.
+servers:
+  - url: /
+paths:
+  /api/v1/profile:
+    post:
+      tags: [Profile Intelligence]
+      summary: Create a candidate profile
+      operationId: createProfile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProfileRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '400':
+          description: Validation failed
+        '409':
+          description: Profile already exists for tenant+user
+  /api/v1/profile/{id}:
+    get:
+      tags: [Profile Intelligence]
+      summary: Get profile by id
+      operationId: getProfile
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '404':
+          description: Not found
+    put:
+      tags: [Profile Intelligence]
+      summary: Update profile
+      operationId: updateProfile
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '409':
+          description: Optimistic lock conflict
+    delete:
+      tags: [Profile Intelligence]
+      summary: Soft-delete profile
+      operationId: deleteProfile
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          description: Not found
+  /api/v1/profile/{id}/summary:
+    get:
+      tags: [Profile Intelligence]
+      summary: Profile summary
+      operationId: getProfileSummary
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileId'
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileSummaryResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ProfileId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CreateProfileRequest:
+      type: object
+      required: [displayName]
+      properties:
+        displayName: { type: string, maxLength: 200 }
+        headline: { type: string }
+        summary: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        location: { type: string }
+        countryCode: { type: string }
+        seniority:
+          type: string
+          enum: [INTERN, JUNIOR, MID, SENIOR, LEAD, PRINCIPAL, EXECUTIVE]
+        yearsExperience: { type: integer }
+        openToWork: { type: boolean }
+        skills:
+          type: array
+          items: { $ref: '#/components/schemas/SkillRequest' }
+        experiences:
+          type: array
+          items: { $ref: '#/components/schemas/ExperienceRequest' }
+        educations:
+          type: array
+          items: { $ref: '#/components/schemas/EducationRequest' }
+        certifications:
+          type: array
+          items: { $ref: '#/components/schemas/CertificationRequest' }
+        projects:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectRequest' }
+        languages:
+          type: array
+          items: { $ref: '#/components/schemas/LanguageRequest' }
+        socialLinks:
+          type: array
+          items: { $ref: '#/components/schemas/SocialLinkRequest' }
+        resumeMetadata:
+          $ref: '#/components/schemas/ResumeMetadataRequest'
+    UpdateProfileRequest:
+      allOf:
+        - $ref: '#/components/schemas/CreateProfileRequest'
+        - type: object
+          properties:
+            expectedRowVersion: { type: integer, format: int64 }
+    SkillRequest:
+      type: object
+      required: [name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        category: { type: string }
+        proficiency: { type: string, enum: [BEGINNER, INTERMEDIATE, ADVANCED, EXPERT] }
+        yearsUsed: { type: integer }
+    ExperienceRequest:
+      type: object
+      required: [title, company]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        company: { type: string }
+        location: { type: string }
+        employmentType: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        current: { type: boolean }
+        description: { type: string }
+    EducationRequest:
+      type: object
+      required: [institution]
+      properties:
+        id: { type: string, format: uuid }
+        institution: { type: string }
+        degree: { type: string }
+        fieldOfStudy: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        grade: { type: string }
+        description: { type: string }
+    CertificationRequest:
+      type: object
+      required: [name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        authority: { type: string }
+        credentialId: { type: string }
+        credentialUrl: { type: string }
+        issuedOn: { type: string, format: date }
+        expiresOn: { type: string, format: date }
+    ProjectRequest:
+      type: object
+      required: [name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        role: { type: string }
+        url: { type: string }
+        technologies: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+    LanguageRequest:
+      type: object
+      required: [name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        proficiency: { type: string }
+    SocialLinkRequest:
+      type: object
+      required: [platform, url]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { type: string }
+        url: { type: string }
+        label: { type: string }
+    ResumeMetadataRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        originalFileName: { type: string }
+        contentType: { type: string }
+        storageKey: { type: string }
+        fileSizeBytes: { type: integer, format: int64 }
+        checksumSha256: { type: string }
+        pageCount: { type: integer }
+        languageCode: { type: string }
+        uploadedAt: { type: string, format: date-time }
+        notes: { type: string }
+    ProfileResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        tenantId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+        headline: { type: string }
+        summary: { type: string }
+        profileVersion: { type: integer }
+        rowVersion: { type: integer, format: int64 }
+        skills: { type: array, items: { type: object } }
+        experiences: { type: array, items: { type: object } }
+        educations: { type: array, items: { type: object } }
+        certifications: { type: array, items: { type: object } }
+        projects: { type: array, items: { type: object } }
+        languages: { type: array, items: { type: object } }
+        socialLinks: { type: array, items: { type: object } }
+        resumeMetadata: { type: object }
+    ProfileSummaryResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        skillCount: { type: integer }
+        experienceCount: { type: integer }
+        educationCount: { type: integer }
+        profileVersion: { type: integer }

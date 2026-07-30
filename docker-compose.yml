@@ -1,0 +1,108 @@
+# Secrets must come from a real .env file (see .env.example).
+# Compose will fail to start services if JWT_SECRET / DATABASE_PASSWORD are empty.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aijh-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    ports:
+      # Host port configurable — default 5433 avoids clash with local Postgres on 5432
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - .data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      # Use TCP-ready check; init on Windows bind-mounts can reject briefly after pg_isready flips
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} && psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} -c 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: aijh-redis
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    volumes:
+      - .data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: aijh-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DATABASE_USER: ${POSTGRES_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      APP_REDIS_ENABLED: "true"
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES:-15}
+      JWT_REFRESH_TOKEN_DAYS: ${JWT_REFRESH_TOKEN_DAYS:-14}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      XAI_BASE_URL: ${XAI_BASE_URL:-https://api.x.ai/v1}
+      XAI_MODEL: ${XAI_MODEL:-grok-4.5}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+      AI_MONTHLY_TOKEN_LIMIT: ${AI_MONTHLY_TOKEN_LIMIT:-500000}
+      APP_CORS_ORIGINS: ${APP_CORS_ORIGINS:?set APP_CORS_ORIGINS}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      BILLING_STRIPE_ENABLED: ${BILLING_STRIPE_ENABLED:-false}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Staging without cloud keys: use stub AI (override when XAI_API_KEY is set)
+      APP_AI_PLATFORM_PROVIDERS: ${APP_AI_PLATFORM_PROVIDERS:-stub}
+      APP_AI_PLATFORM_DEFAULT_PROVIDER: ${APP_AI_PLATFORM_DEFAULT_PROVIDER:-stub}
+      APP_JOB_INTELLIGENCE_AI_PROVIDER: ${APP_JOB_INTELLIGENCE_AI_PROVIDER:-stub}
+      APP_JOB_INTELLIGENCE_AI_FAILOVER: ${APP_JOB_INTELLIGENCE_AI_FAILOVER:-stub}
+      APP_CANDIDATE_INTELLIGENCE_AI_PROVIDER: ${APP_CANDIDATE_INTELLIGENCE_AI_PROVIDER:-stub}
+      APP_CANDIDATE_INTELLIGENCE_AI_FAILOVER: ${APP_CANDIDATE_INTELLIGENCE_AI_FAILOVER:-stub}
+      APP_RESUME_OPTIMIZER_AI_PROVIDER: ${APP_RESUME_OPTIMIZER_AI_PROVIDER:-stub}
+      APP_RESUME_OPTIMIZER_AI_FAILOVER: ${APP_RESUME_OPTIMIZER_AI_FAILOVER:-stub}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    healthcheck:
+      # Image includes curl (see backend/Dockerfile). wget is not guaranteed on Temurin JRE.
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend-ng
+      dockerfile: Dockerfile
+    container_name: aijh-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "4200:80"
+    restart: unless-stopped

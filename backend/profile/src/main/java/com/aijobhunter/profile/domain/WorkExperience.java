@@ -1,0 +1,111 @@
+package com.aijobhunter.profile.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Entity
+@Table(name = "work_experiences")
+public class WorkExperience {
+
+    @Id
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "profile_id", nullable = false)
+    private CandidateProfile profile;
+
+    @Column(nullable = false, length = 200)
+    private String title;
+
+    @Column(nullable = false, length = 200)
+    private String company;
+
+    @Column(length = 200)
+    private String location;
+
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+
+    @Column(name = "is_current", nullable = false)
+    private boolean current;
+
+    @Column(columnDefinition = "text")
+    private String description;
+
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
+
+    protected WorkExperience() {
+    }
+
+    public WorkExperience(
+            UUID id,
+            String title,
+            String company,
+            String location,
+            LocalDate startDate,
+            LocalDate endDate,
+            boolean current,
+            String description,
+            int sortOrder) {
+        this.id = id;
+        this.title = title;
+        this.company = company;
+        this.location = location;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.current = current;
+        this.description = description;
+        this.sortOrder = sortOrder;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public void setProfile(CandidateProfile profile) {
+        this.profile = profile;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getCompany() {
+        return company;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public boolean isCurrent() {
+        return current;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public int getSortOrder() {
+        return sortOrder;
+    }
+}

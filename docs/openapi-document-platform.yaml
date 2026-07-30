@@ -1,0 +1,182 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Document Platform API
+  version: 1.0.0
+  description: Document storage and metadata. No parsing or AI.
+servers:
+  - url: /
+paths:
+  /api/v1/documents:
+    post:
+      tags: [Document Platform]
+      summary: Upload document (PDF, DOCX, TXT)
+      operationId: uploadDocument
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '400':
+          description: Unsupported type or empty file
+  /api/v1/documents/{id}:
+    get:
+      tags: [Document Platform]
+      summary: Get document
+      operationId: getDocument
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '404':
+          description: Not found
+    delete:
+      tags: [Document Platform]
+      summary: Soft-delete document
+      operationId: deleteDocument
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '204':
+          description: Soft-deleted
+  /api/v1/documents/{id}/metadata:
+    get:
+      tags: [Document Platform]
+      summary: Document metadata
+      operationId: getDocumentMetadata
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+      responses:
+        '200':
+          description: Metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentMetadataResponse'
+  /api/v1/documents/{id}/download:
+    get:
+      tags: [Document Platform]
+      summary: Download bytes
+      operationId: downloadDocument
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - name: token
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Binary stream
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Quarantined or invalid token
+  /api/v1/documents/{id}/download-link:
+    post:
+      tags: [Document Platform]
+      summary: Create expiring download link
+      operationId: createDownloadLink
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - name: ttlMinutes
+          in: query
+          schema:
+            type: integer
+            default: 15
+      responses:
+        '200':
+          description: Token and URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadDescriptorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    DocumentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    DocumentResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        tenantId: { type: string, format: uuid }
+        ownerUserId: { type: string, format: uuid }
+        originalFileName: { type: string }
+        contentType: { type: string }
+        extension: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        checksumSha256: { type: string }
+        storageProvider: { type: string, enum: [LOCAL, S3_COMPATIBLE] }
+        storageKey: { type: string }
+        lifecycleState:
+          type: string
+          enum: [UPLOADING, STORED, SCANNING, AVAILABLE, QUARANTINED, ARCHIVED, DELETED]
+        versionNumber: { type: integer }
+        encrypted: { type: boolean }
+        compressed: { type: boolean }
+        virusScanStatus: { type: string }
+        contentHashDupOf: { type: string, format: uuid, nullable: true }
+        duplicate: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        retainUntil: { type: string, format: date-time, nullable: true }
+    DocumentMetadataResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        originalFileName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        checksumSha256: { type: string }
+        lifecycleState: { type: string }
+        versionNumber: { type: integer }
+    DownloadDescriptorResponse:
+      type: object
+      properties:
+        documentId: { type: string, format: uuid }
+        token: { type: string }
+        url: { type: string }
+        expiresAt: { type: string, format: date-time }
