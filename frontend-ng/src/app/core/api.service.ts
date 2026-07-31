@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
+import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 
 @Injectable({ providedIn: 'root' })
@@ -9,6 +10,13 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private refreshing = false;
+
+  /** Absolute or same-origin URL for an API path (e.g. `/api/v1/...`). */
+  url(path: string): string {
+    const base = environment.apiBaseUrl.replace(/\/$/, '');
+    const normalized = path.startsWith('/') ? path : `/${path}`;
+    return `${base}${normalized}`;
+  }
 
   get<T>(path: string, auth = true): Observable<T> {
     return this.request<T>('GET', path, undefined, auth);
@@ -36,7 +44,7 @@ export class ApiService {
       headers = headers.set('Authorization', `Bearer ${this.auth.accessToken}`);
     }
     return this.http
-      .request<T>(method, path, { body, headers })
+      .request<T>(method, this.url(path), { body, headers })
       .pipe(
         catchError((err) => {
           if (err.status === 401 && auth && this.auth.refreshToken && !this.refreshing) {

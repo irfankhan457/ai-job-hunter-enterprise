@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use './styles/interview-intelligence';
 
 html {
   @include mat.theme(
@@ -25,4 +26,29 @@ body {
 
 a {
   color: #2563eb;
+}
+
+/* Readable focus for keyboard users app-wide */
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Material snackbar tones (toast.service panel classes) — high contrast */
+.toast-success {
+  --mdc-snackbar-container-color: #14532d;
+  --mdc-snackbar-supporting-text-color: #f0fdf4;
+  --mat-snack-bar-button-color: #bbf7d0;
+}
+
+.toast-error {
+  --mdc-snackbar-container-color: #7f1d1d;
+  --mdc-snackbar-supporting-text-color: #fef2f2;
+  --mat-snack-bar-button-color: #fecaca;
+}
+
+.toast-info {
+  --mdc-snackbar-container-color: #1e3a8a;
+  --mdc-snackbar-supporting-text-color: #eff6ff;
+  --mat-snack-bar-button-color: #bfdbfe;
 }

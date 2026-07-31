@@ -1,0 +1,171 @@
+/**
+ * Interview Intelligence shared theme tokens & layout utilities.
+ * Material-only enterprise look; consistent spacing/typography across II pages.
+ */
+
+:root {
+  --ii-bg: #f8fafc;
+  --ii-surface: #ffffff;
+  --ii-border: #e2e8f0;
+  --ii-text: #0f172a;
+  --ii-muted: #64748b;
+  --ii-muted-2: #94a3b8;
+  --ii-primary: #2563eb;
+  --ii-primary-strong: #1d4ed8;
+  --ii-radius: 12px;
+  --ii-space-1: 0.5rem;
+  --ii-space-2: 0.75rem;
+  --ii-space-3: 1rem;
+  --ii-space-4: 1.25rem;
+  --ii-space-5: 1.5rem;
+  --ii-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --ii-focus: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  --ii-success-bg: #dcfce7;
+  --ii-success-fg: #166534;
+  --ii-warn-bg: #fef3c7;
+  --ii-warn-fg: #92400e;
+  --ii-error-bg: #fef2f2;
+  --ii-error-fg: #991b1b;
+}
+
+/* Skip link (a11y) */
+.ii-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 1000;
+  padding: 0.5rem 0.85rem;
+  background: var(--ii-primary);
+  color: #fff;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ii-skip-link:focus {
+  left: 0.75rem;
+  outline: none;
+  box-shadow: var(--ii-focus);
+}
+
+/* Main content focus target */
+.ii-main-focus {
+  outline: none;
+}
+
+.ii-main-focus:focus-visible {
+  box-shadow: inset var(--ii-focus);
+}
+
+/* Page enter transition */
+.ii-page {
+  animation: ii-fade-in 180ms ease-out;
+}
+
+@keyframes ii-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ii-page {
+    animation: none;
+  }
+}
+
+.ii-stack {
+  display: grid;
+  gap: var(--ii-space-3);
+}
+
+.ii-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ii-space-3);
+}
+
+.ii-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ii-space-3);
+}
+
+.ii-muted {
+  color: var(--ii-muted);
+}
+
+.ii-chip {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.ii-chip-success {
+  background: var(--ii-success-bg);
+  color: var(--ii-success-fg);
+}
+
+.ii-chip-warn {
+  background: var(--ii-warn-bg);
+  color: var(--ii-warn-fg);
+}
+
+.ii-chip-error {
+  background: #fee2e2;
+  color: var(--ii-error-fg);
+}
+
+/* Consistent table shell */
+.ii-table-wrap {
+  overflow: auto;
+  background: var(--ii-surface);
+  border: 1px solid var(--ii-border);
+  border-radius: var(--ii-radius);
+  box-shadow: var(--ii-shadow);
+}
+
+.ii-table-wrap table {
+  width: 100%;
+}
+
+/* Focus visibility for interactive Material hosts inside II */
+.ii-page a:focus-visible,
+.ii-page button:focus-visible,
+.ii-page [mat-button]:focus-visible,
+.ii-page [mat-flat-button]:focus-visible,
+.ii-page [mat-stroked-button]:focus-visible,
+.ii-page [mat-icon-button]:focus-visible {
+  outline: none;
+  box-shadow: var(--ii-focus);
+  border-radius: 8px;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 1024px) {
+  .ii-grid-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .ii-grid-2,
+  .ii-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .ii-page {
+    /* tighter rhythm on phones */
+  }
+}

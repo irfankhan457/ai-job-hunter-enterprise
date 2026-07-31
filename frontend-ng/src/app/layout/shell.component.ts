@@ -69,6 +69,7 @@ export class ShellComponent {
     { path: '/app/jobs', label: 'Jobs' },
     { path: '/app/matches', label: 'Matches' },
     { path: '/app/applications', label: 'Applications' },
+    { path: '/app/interview', label: 'Interview Intelligence' },
     { path: '/app/ai', label: 'AI Studio' },
     { path: '/app/settings', label: 'Settings' },
   ];

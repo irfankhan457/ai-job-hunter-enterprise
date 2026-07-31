@@ -13,22 +13,51 @@ import { AiStudioComponent } from './pages/ai-studio/ai-studio.component';
 import { SettingsComponent } from './pages/settings/settings.component';
 
 export const routes: Routes = [
-  { path: '', component: LandingComponent },
+  { path: '', component: LandingComponent, pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   {
     path: 'app',
-    component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', component: DashboardComponent },
-      { path: 'profile', component: ProfileComponent },
-      { path: 'jobs', component: JobsComponent },
-      { path: 'matches', component: MatchesComponent },
-      { path: 'applications', component: ApplicationsComponent },
-      { path: 'ai', component: AiStudioComponent },
-      { path: 'settings', component: SettingsComponent },
+      {
+        path: '',
+        component: ShellComponent,
+        children: [
+          { path: '', component: DashboardComponent },
+          { path: 'profile', component: ProfileComponent },
+          { path: 'jobs', component: JobsComponent },
+          { path: 'matches', component: MatchesComponent },
+          { path: 'applications', component: ApplicationsComponent },
+          { path: 'ai', component: AiStudioComponent },
+          { path: 'settings', component: SettingsComponent },
+        ],
+      },
+      // Interview Intelligence feature (lazy-loaded route tree)
+      {
+        path: '',
+        loadChildren: () =>
+          import('./features/interview-intelligence/interview-intelligence.routes').then(
+            (m) => m.INTERVIEW_INTELLIGENCE_ROUTES
+          ),
+      },
+      {
+        path: '**',
+        loadComponent: () =>
+          import('./pages/not-found/not-found.page').then((m) => m.NotFoundPage),
+        data: { title: 'Not found' },
+      },
     ],
   },
-  { path: '**', redirectTo: '' },
+  // Deep-link aliases (public redirects into authenticated feature)
+  { path: 'interview', redirectTo: 'app/interview', pathMatch: 'full' },
+  { path: 'preparations', redirectTo: 'app/preparations', pathMatch: 'full' },
+  { path: 'practice', redirectTo: 'app/practice', pathMatch: 'full' },
+  { path: 'mock', redirectTo: 'app/mock', pathMatch: 'full' },
+  { path: 'learning', redirectTo: 'app/learning', pathMatch: 'full' },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./pages/not-found/not-found.page').then((m) => m.NotFoundPage),
+  },
 ];
