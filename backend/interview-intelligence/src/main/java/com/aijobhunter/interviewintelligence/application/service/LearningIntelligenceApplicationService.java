@@ -1,7 +1,10 @@
 package com.aijobhunter.interviewintelligence.application.service;
 
+import com.aijobhunter.common.ddd.DomainEventPublisher;
 import com.aijobhunter.common.error.ApiException;
 import com.aijobhunter.common.security.UserPrincipal;
+import com.aijobhunter.interviewintelligence.domain.event.LearningPlanUpdated;
+import com.aijobhunter.interviewintelligence.domain.event.WeaknessMapUpdated;
 import com.aijobhunter.interviewintelligence.application.dto.InterviewIntelligenceDtos.LearningPlanItemDto;
 import com.aijobhunter.interviewintelligence.application.dto.InterviewIntelligenceDtos.LearningPlanResponse;
 import com.aijobhunter.interviewintelligence.application.dto.InterviewIntelligenceDtos.LearningProgressEventDto;
@@ -72,6 +75,7 @@ public class LearningIntelligenceApplicationService {
     private final InterviewIntelligenceMapper mapper;
     private final ObjectMapper objectMapper;
     private final InterviewIntelligenceMetrics metrics;
+    private final DomainEventPublisher domainEventPublisher;
 
     public LearningIntelligenceApplicationService(
             InterviewPrepRepositoryPort prepRepository,
@@ -82,7 +86,8 @@ public class LearningIntelligenceApplicationService {
             InterviewAIPort interviewAIPort,
             InterviewIntelligenceMapper mapper,
             ObjectMapper objectMapper,
-            InterviewIntelligenceMetrics metrics) {
+            InterviewIntelligenceMetrics metrics,
+            DomainEventPublisher domainEventPublisher) {
         this.prepRepository = prepRepository;
         this.mockRepository = mockRepository;
         this.auditRepository = auditRepository;
@@ -92,16 +97,25 @@ public class LearningIntelligenceApplicationService {
         this.mapper = mapper;
         this.objectMapper = objectMapper.findAndRegisterModules();
         this.metrics = metrics;
+        this.domainEventPublisher = domainEventPublisher;
     }
 
     @Transactional
     public LearningPlanResponse generatePlan(UserPrincipal principal, UUID prepId) {
-        return generateOrRefreshPlan(principal, prepId, false);
+        return generateOrRefreshPlan(principal, prepId, false, true);
     }
 
     @Transactional
     public LearningPlanResponse refreshPlan(UserPrincipal principal, UUID prepId) {
-        return generateOrRefreshPlan(principal, prepId, true);
+        return refreshPlan(principal, prepId, true);
+    }
+
+    /**
+     * @param allowAi when false (scheduled jobs), skip AI roadmap assist — deterministic only.
+     */
+    @Transactional
+    public LearningPlanResponse refreshPlan(UserPrincipal principal, UUID prepId, boolean allowAi) {
+        return generateOrRefreshPlan(principal, prepId, true, allowAi);
     }
 
     @Transactional(readOnly = true)
@@ -166,8 +180,17 @@ public class LearningIntelligenceApplicationService {
 
     @Transactional
     public ReadinessScoreResponse readinessScore(UserPrincipal principal, UUID prepId) {
+        return readinessScore(principal, prepId, true);
+    }
+
+    /**
+     * @param withAiExplanation when false (scheduled jobs), store deterministic score only.
+     */
+    @Transactional
+    public ReadinessScoreResponse readinessScore(
+            UserPrincipal principal, UUID prepId, boolean withAiExplanation) {
         InterviewPrepWorkspace workspace = requireAccessible(principal, prepId);
-        return computeAndStoreReadiness(principal, workspace, true);
+        return computeAndStoreReadiness(principal, workspace, withAiExplanation);
     }
 
     @Transactional(readOnly = true)
@@ -235,7 +258,7 @@ public class LearningIntelligenceApplicationService {
     }
 
     private LearningPlanResponse generateOrRefreshPlan(
-            UserPrincipal principal, UUID prepId, boolean refresh) {
+            UserPrincipal principal, UUID prepId, boolean refresh, boolean allowAi) {
         Instant started = Instant.now();
         InterviewPrepWorkspace workspace = requireAccessible(principal, prepId);
         List<GapSignal> gaps = analyzeSkillGaps(principal, workspace);
@@ -255,37 +278,40 @@ public class LearningIntelligenceApplicationService {
 
         ReadinessComputation readiness = computeReadiness(principal, workspace);
         LearningPlanAssistResult assist = null;
-        try {
-            ProfileSnapshot profile = profileQueryPort.getProfile(principal, workspace.getProfileId());
-            JobSnapshot job = jobQueryPort
-                    .findJob(principal.getTenantId(), workspace.getJobId())
-                    .orElse(null);
-            String gapsSummary = gaps.stream()
-                    .map(g -> g.topic() + " (" + g.severity() + " x" + g.frequency() + ")")
-                    .collect(Collectors.joining("; "));
-            Optional<LearningPlanAssistResult> ai = interviewAIPort.assistLearningPlan(new LearningPlanAssistCommand(
-                    gapsSummary,
-                    mapper.toJson(readiness.breakdown()),
-                    profile.displayName() + " | " + profile.headline(),
-                    job == null ? "" : job.title() + " @ " + job.company(),
-                    profile.skillNames() == null ? "" : String.join(", ", profile.skillNames())));
-            if (ai.isPresent()) {
-                assist = ai.get();
-                auditRepository.save(new InterviewAiAuditEntry(
-                        UUID.randomUUID(),
-                        principal.getTenantId(),
-                        workspace.getId(),
-                        null,
-                        "interview.learning_plan",
-                        assist.providerId(),
-                        assist.promptName(),
-                        assist.promptVersion(),
-                        assist.requestId(),
-                        assist.tokensUsed(),
-                        "prepId=" + prepId));
+        if (allowAi) {
+            try {
+                ProfileSnapshot profile = profileQueryPort.getProfile(principal, workspace.getProfileId());
+                JobSnapshot job = jobQueryPort
+                        .findJob(principal.getTenantId(), workspace.getJobId())
+                        .orElse(null);
+                String gapsSummary = gaps.stream()
+                        .map(g -> g.topic() + " (" + g.severity() + " x" + g.frequency() + ")")
+                        .collect(Collectors.joining("; "));
+                Optional<LearningPlanAssistResult> ai =
+                        interviewAIPort.assistLearningPlan(new LearningPlanAssistCommand(
+                                gapsSummary,
+                                mapper.toJson(readiness.breakdown()),
+                                profile.displayName() + " | " + profile.headline(),
+                                job == null ? "" : job.title() + " @ " + job.company(),
+                                profile.skillNames() == null ? "" : String.join(", ", profile.skillNames())));
+                if (ai.isPresent()) {
+                    assist = ai.get();
+                    auditRepository.save(new InterviewAiAuditEntry(
+                            UUID.randomUUID(),
+                            principal.getTenantId(),
+                            workspace.getId(),
+                            null,
+                            "interview.learning_plan",
+                            assist.providerId(),
+                            assist.promptName(),
+                            assist.promptVersion(),
+                            assist.requestId(),
+                            assist.tokensUsed(),
+                            "prepId=" + prepId));
+                }
+            } catch (RuntimeException ignored) {
+                // deterministic plan still returned
             }
-        } catch (RuntimeException ignored) {
-            // deterministic plan still returned
         }
 
         List<LearningPlanItem> items = buildPlanItems(principal, workspace, gaps, assist, nextVersion);
@@ -299,6 +325,12 @@ public class LearningIntelligenceApplicationService {
                 refresh ? "PLAN_REFRESHED" : "PLAN_GENERATED",
                 mapper.toJson(Map.of("version", nextVersion, "itemCount", items.size()))));
 
+        domainEventPublisher.publish(new LearningPlanUpdated(
+                workspace.getId(), principal.getTenantId(), items.size()));
+        domainEventPublisher.publish(new WeaknessMapUpdated(
+                workspace.getId(), principal.getTenantId(), gaps.size()));
+
+        // Scheduled path uses allowAi=false for plan; readiness always deterministic here
         computeAndStoreReadiness(principal, workspace, false);
 
         String roadmap = assist == null || assist.roadmapSummary() == null
@@ -514,6 +546,7 @@ public class LearningIntelligenceApplicationService {
         String breakdownJson = mapper.toJson(computation.breakdown());
         workspace.updateReadiness(computation.overall(), breakdownJson);
         prepRepository.saveWorkspace(workspace);
+        domainEventPublisher.publishAll(workspace.pullDomainEvents());
 
         ReadinessSnapshot snapshot = new ReadinessSnapshot(
                 UUID.randomUUID(),

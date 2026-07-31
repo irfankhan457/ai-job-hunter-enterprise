@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.aijobhunter.common.security.UserPrincipal;
@@ -14,6 +15,7 @@ import com.aijobhunter.interviewintelligence.application.pipeline.DeterministicQ
 import com.aijobhunter.interviewintelligence.application.pipeline.InterviewQuestionCatalog;
 import com.aijobhunter.interviewintelligence.application.port.InterviewAIPort;
 import com.aijobhunter.interviewintelligence.application.port.InterviewAIPort.PracticeCritiqueResult;
+import com.aijobhunter.common.ddd.DomainEventPublisher;
 import com.aijobhunter.interviewintelligence.infrastructure.metrics.InMemoryInterviewIntelligenceMetrics;
 import com.aijobhunter.interviewintelligence.application.port.JobQueryPort;
 import com.aijobhunter.interviewintelligence.application.port.JobSnapshot;
@@ -62,6 +64,8 @@ class MockInterviewApplicationServiceTest {
     JobQueryPort jobQueryPort;
     @Mock
     InterviewAIPort interviewAIPort;
+    @Mock
+    DomainEventPublisher domainEventPublisher;
 
     MockInterviewApplicationService service;
     UserPrincipal principal;
@@ -80,7 +84,8 @@ class MockInterviewApplicationServiceTest {
                 new DeterministicQuestionEngine(catalog),
                 interviewAIPort,
                 new InterviewIntelligenceMapper(new ObjectMapper().findAndRegisterModules()),
-                new InMemoryInterviewIntelligenceMetrics());
+                new InMemoryInterviewIntelligenceMetrics(),
+                domainEventPublisher);
         principal = new UserPrincipal(
                 UUID.randomUUID(), UUID.randomUUID(), "u@ex.com", "x", true, Set.of("CANDIDATE"));
         profileId = UUID.randomUUID();
@@ -181,6 +186,7 @@ class MockInterviewApplicationServiceTest {
         assertNotNull(after2.summary());
         assertEquals(2, after2.summary().answeredCount());
         assertEquals(75.0, after2.overallScore());
+        verify(domainEventPublisher).publishAll(any());
     }
 
     private InterviewQuestion question(UUID workspaceId, int rank, String body) {

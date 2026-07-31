@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.aijobhunter.common.ddd.SpringDomainEventPublisher;
 import com.aijobhunter.common.error.GlobalExceptionHandler;
 import com.aijobhunter.common.error.ProblemDetailWriter;
 import com.aijobhunter.common.security.UserPrincipal;
@@ -108,7 +109,8 @@ class InterviewIntelligenceApiH2IntegrationTest {
         MockInterviewController.class,
         LearningIntelligenceController.class,
         GlobalExceptionHandler.class,
-        ProblemDetailWriter.class
+        ProblemDetailWriter.class,
+        SpringDomainEventPublisher.class
     })
     static class TestApp {
         static final UUID PROFILE_ID = UUID.randomUUID();

@@ -46,13 +46,17 @@ See [database.md](database.md). Flyway runs on startup; Hibernate validates.
 
 Scheduled maintenance (enabled when `app.interview-intelligence.jobs.enabled=true`):
 
-| Job | Config prefix | Default |
-|-----|---------------|---------|
-| Mock session expiry | `mock-expiry-hours`, `mock-expiry-delay-ms` | 48h idle, every 30m |
-| Readiness refresh | `readiness-active-days`, `readiness-refresh-delay-ms` | 14d window, every 2h |
-| Learning plan refresh | `learning-stale-hours`, `learning-refresh-delay-ms` | 72h stale, every 6h |
+| Job | Config prefix | Default | Lock name |
+|-----|---------------|---------|-----------|
+| Mock session expiry | `mock-expiry-hours`, `mock-expiry-delay-ms` | 48h idle, every 30m | `ii.mock_expiry` |
+| Readiness refresh | `readiness-active-days`, `readiness-refresh-delay-ms` | 14d window, every 2h | `ii.readiness_refresh` |
+| Learning plan refresh | `learning-stale-hours`, `learning-refresh-delay-ms` | 72h stale, every 6h | `ii.learning_refresh` |
 
-Test profile disables jobs (`jobs.enabled: false`). On multi-instance deploy, add leader election later to avoid duplicate work.
+**Multi-instance:** each job acquires a DB lease in `ii_scheduler_locks` (`SchedulerLockPort`) before work; other replicas skip until the lease expires or is released. No external leader election required.
+
+**AI cost:** scheduled readiness and learning refresh are **deterministic only** (no AI explanations / roadmap assist). User-triggered readiness and plan APIs still may call AI.
+
+Test profile disables jobs (`jobs.enabled: false`).
 
 Metrics: in-process counters via `InterviewIntelligenceMetrics` (see [interview-intelligence.md](interview-intelligence.md)).
 

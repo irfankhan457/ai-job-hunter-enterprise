@@ -78,7 +78,7 @@ class InterviewIntelligenceMaintenanceServiceTest {
 
         int n = maintenance.refreshActiveReadiness();
         assertEquals(1, n);
-        verify(learningService).readinessScore(any(), eq(ws.getId()));
+        verify(learningService).readinessScore(any(), eq(ws.getId()), eq(false));
         assertEquals(1, metrics.counter("ii.job.readiness_refresh.true"));
     }
 
@@ -91,7 +91,7 @@ class InterviewIntelligenceMaintenanceServiceTest {
 
         int n = maintenance.refreshStaleLearningPlans();
         assertEquals(1, n);
-        verify(learningService).refreshPlan(any(), eq(ws.getId()));
+        verify(learningService).refreshPlan(any(), eq(ws.getId()), eq(false));
         assertEquals(1, metrics.counter("ii.job.learning_refresh.true"));
     }
 

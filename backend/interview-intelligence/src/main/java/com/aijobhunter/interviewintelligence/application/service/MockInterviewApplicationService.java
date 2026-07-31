@@ -1,5 +1,6 @@
 package com.aijobhunter.interviewintelligence.application.service;
 
+import com.aijobhunter.common.ddd.DomainEventPublisher;
 import com.aijobhunter.common.error.ApiException;
 import com.aijobhunter.common.security.UserPrincipal;
 import com.aijobhunter.interviewintelligence.application.dto.InterviewIntelligenceDtos.CreateMockSessionRequest;
@@ -73,6 +74,7 @@ public class MockInterviewApplicationService {
     private final InterviewAIPort interviewAIPort;
     private final InterviewIntelligenceMapper mapper;
     private final InterviewIntelligenceMetrics metrics;
+    private final DomainEventPublisher domainEventPublisher;
 
     public MockInterviewApplicationService(
             MockInterviewRepositoryPort mockRepository,
@@ -83,7 +85,8 @@ public class MockInterviewApplicationService {
             DeterministicQuestionEngine questionEngine,
             InterviewAIPort interviewAIPort,
             InterviewIntelligenceMapper mapper,
-            InterviewIntelligenceMetrics metrics) {
+            InterviewIntelligenceMetrics metrics,
+            DomainEventPublisher domainEventPublisher) {
         this.mockRepository = mockRepository;
         this.prepRepository = prepRepository;
         this.auditRepository = auditRepository;
@@ -93,6 +96,13 @@ public class MockInterviewApplicationService {
         this.interviewAIPort = interviewAIPort;
         this.mapper = mapper;
         this.metrics = metrics;
+        this.domainEventPublisher = domainEventPublisher;
+    }
+
+    private void publishSessionEvents(MockInterviewSession session) {
+        if (session != null) {
+            domainEventPublisher.publishAll(session.pullDomainEvents());
+        }
     }
 
     @Transactional
@@ -314,6 +324,7 @@ public class MockInterviewApplicationService {
             summary = buildSummary(session, items, answers);
             session.complete(summary.averageScore() == null ? 0 : summary.averageScore(), mapper.toJson(summary));
             session = mockRepository.saveSession(session);
+            publishSessionEvents(session);
         }
         return toResponse(session, items, answers, summary);
     }
@@ -343,6 +354,7 @@ public class MockInterviewApplicationService {
         double score = summary.averageScore() == null ? 0 : summary.averageScore();
         session.complete(score, mapper.toJson(summary));
         session = mockRepository.saveSession(session);
+        publishSessionEvents(session);
         return toResponse(session, items, answers, summary);
     }
 

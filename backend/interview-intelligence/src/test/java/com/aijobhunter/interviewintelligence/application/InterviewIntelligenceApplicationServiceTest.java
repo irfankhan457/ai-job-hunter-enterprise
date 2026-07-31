@@ -18,7 +18,9 @@ import com.aijobhunter.interviewintelligence.application.pipeline.DeterministicQ
 import com.aijobhunter.interviewintelligence.application.pipeline.InterviewQuestionCatalog;
 import com.aijobhunter.interviewintelligence.application.port.InterviewAIPort;
 import com.aijobhunter.interviewintelligence.application.port.InterviewAIPort.QuestionEnrichmentResult;
+import com.aijobhunter.common.ddd.DomainEventPublisher;
 import com.aijobhunter.interviewintelligence.infrastructure.metrics.InMemoryInterviewIntelligenceMetrics;
+import org.mockito.Mock;
 import com.aijobhunter.interviewintelligence.application.port.JobQueryPort;
 import com.aijobhunter.interviewintelligence.application.port.JobSnapshot;
 import com.aijobhunter.interviewintelligence.application.port.ProfileQueryPort;
@@ -63,6 +65,8 @@ class InterviewIntelligenceApplicationServiceTest {
     JobQueryPort jobQueryPort;
     @Mock
     InterviewAIPort interviewAIPort;
+    @Mock
+    DomainEventPublisher domainEventPublisher;
 
     InterviewIntelligenceApplicationService service;
     UserPrincipal principal;
@@ -83,6 +87,7 @@ class InterviewIntelligenceApplicationServiceTest {
                 catalog,
                 interviewAIPort,
                 new InMemoryInterviewIntelligenceMetrics(),
+                domainEventPublisher,
                 8,
                 5);
         principal = new UserPrincipal(
@@ -115,6 +120,7 @@ class InterviewIntelligenceApplicationServiceTest {
         ArgumentCaptor<InterviewPrepWorkspace> captor = ArgumentCaptor.forClass(InterviewPrepWorkspace.class);
         verify(prepRepository).saveWorkspace(captor.capture());
         assertEquals(principal.getUserId(), captor.getValue().getOwnerUserId());
+        verify(domainEventPublisher).publishAll(any());
     }
 
     @Test

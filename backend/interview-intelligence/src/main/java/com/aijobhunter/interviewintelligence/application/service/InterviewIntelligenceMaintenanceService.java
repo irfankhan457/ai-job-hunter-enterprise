@@ -88,7 +88,8 @@ public class InterviewIntelligenceMaintenanceService {
         for (InterviewPrepWorkspace ws : workspaces) {
             try {
                 UserPrincipal system = systemPrincipal(ws.getTenantId(), ws.getOwnerUserId());
-                learningService.readinessScore(system, ws.getId());
+                // Deterministic only — no AI explanations on the scheduled path
+                learningService.readinessScore(system, ws.getId(), false);
                 ok++;
             } catch (RuntimeException e) {
                 log.warn("Readiness refresh failed for workspace {}: {}", ws.getId(), e.getMessage());
@@ -129,7 +130,8 @@ public class InterviewIntelligenceMaintenanceService {
                     continue;
                 }
                 UserPrincipal system = systemPrincipal(ws.getTenantId(), ws.getOwnerUserId());
-                learningService.refreshPlan(system, ws.getId());
+                // Deterministic plan rebuild only — no AI assist on the scheduled path
+                learningService.refreshPlan(system, ws.getId(), false);
                 refreshed++;
             } catch (RuntimeException e) {
                 log.warn("Learning plan refresh failed for workspace {}: {}", ws.getId(), e.getMessage());

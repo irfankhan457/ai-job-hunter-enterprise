@@ -45,7 +45,8 @@ import org.springframework.context.annotation.Configuration;
         MockInterviewController.class,
         LearningIntelligenceController.class,
         InMemoryInterviewIntelligenceMetrics.class,
-        InterviewIntelligenceScheduledJobs.class
+        InterviewIntelligenceScheduledJobs.class,
+        com.aijobhunter.interviewintelligence.infrastructure.jobs.DbSchedulerLockAdapter.class
 })
 public class InterviewIntelligenceConfiguration {
 }

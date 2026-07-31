@@ -1,5 +1,7 @@
 package com.aijobhunter.interviewintelligence.application.service;
 
+import com.aijobhunter.common.ddd.AggregateRoot;
+import com.aijobhunter.common.ddd.DomainEventPublisher;
 import com.aijobhunter.common.error.ApiException;
 import com.aijobhunter.common.error.ErrorCode;
 import com.aijobhunter.common.security.UserPrincipal;
@@ -93,6 +95,7 @@ public class InterviewIntelligenceApplicationService {
     private final InterviewQuestionCatalog questionCatalog;
     private final InterviewAIPort interviewAIPort;
     private final InterviewIntelligenceMetrics metrics;
+    private final DomainEventPublisher domainEventPublisher;
     private final int enrichTopK;
     private final int modelAnswerTopK;
 
@@ -107,6 +110,7 @@ public class InterviewIntelligenceApplicationService {
             InterviewQuestionCatalog questionCatalog,
             InterviewAIPort interviewAIPort,
             InterviewIntelligenceMetrics metrics,
+            DomainEventPublisher domainEventPublisher,
             @Value("${app.interview-intelligence.ai.enrich-top-k:8}") int enrichTopK,
             @Value("${app.interview-intelligence.ai.model-answer-top-k:5}") int modelAnswerTopK) {
         this.prepRepository = prepRepository;
@@ -119,8 +123,15 @@ public class InterviewIntelligenceApplicationService {
         this.questionCatalog = questionCatalog;
         this.interviewAIPort = interviewAIPort;
         this.metrics = metrics;
+        this.domainEventPublisher = domainEventPublisher;
         this.enrichTopK = Math.max(1, Math.min(50, enrichTopK));
         this.modelAnswerTopK = Math.max(1, Math.min(50, modelAnswerTopK));
+    }
+
+    private void publishDomainEvents(AggregateRoot aggregate) {
+        if (aggregate != null) {
+            domainEventPublisher.publishAll(aggregate.pullDomainEvents());
+        }
     }
 
     @Transactional
@@ -152,6 +163,7 @@ public class InterviewIntelligenceApplicationService {
         }
 
         InterviewPrepWorkspace saved = prepRepository.saveWorkspace(workspace);
+        publishDomainEvents(saved);
         return mapper.toResponse(saved, profile, job);
     }
 
@@ -175,6 +187,7 @@ public class InterviewIntelligenceApplicationService {
             workspace.setInterviewMetaJson(mapper.toJson(request.interviewMeta()));
         }
         InterviewPrepWorkspace saved = prepRepository.saveWorkspace(workspace);
+        publishDomainEvents(saved);
         return toEnrichedResponse(principal, saved);
     }
 
@@ -190,6 +203,7 @@ public class InterviewIntelligenceApplicationService {
         InterviewPrepWorkspace workspace = requireAccessible(principal, prepId);
         workspace.archive();
         prepRepository.saveWorkspace(workspace);
+        publishDomainEvents(workspace);
     }
 
     @Transactional(readOnly = true)
@@ -252,6 +266,7 @@ public class InterviewIntelligenceApplicationService {
 
             workspace.markGenerating();
             prepRepository.saveWorkspace(workspace);
+            publishDomainEvents(workspace);
 
             QuestionSelectionCriteria criteria = buildCriteria(profile, job, request);
             List<SelectedCatalogQuestion> selected = questionEngine.select(criteria);
@@ -275,6 +290,7 @@ public class InterviewIntelligenceApplicationService {
 
             workspace.markReady(AiStatus.NONE);
             prepRepository.saveWorkspace(workspace);
+            publishDomainEvents(workspace);
 
             metrics.recordQuestionGeneration(
                     true, Duration.between(started, Instant.now()), persisted.size());
@@ -450,6 +466,7 @@ public class InterviewIntelligenceApplicationService {
             workspace.markReady(AiStatus.FULL);
         }
         prepRepository.saveWorkspace(workspace);
+        publishDomainEvents(workspace);
 
         metrics.recordEnrichment(
                 failed == 0 || !results.isEmpty(),
@@ -571,6 +588,7 @@ public class InterviewIntelligenceApplicationService {
 
         updateWorkspaceAiStatus(workspace, results.size(), failed);
         prepRepository.saveWorkspace(workspace);
+        publishDomainEvents(workspace);
 
         metrics.recordModelAnswer(
                 failed == 0 || !results.isEmpty(),
@@ -693,6 +711,7 @@ public class InterviewIntelligenceApplicationService {
         answer = prepRepository.saveModelAnswer(answer);
         updateWorkspaceAiStatus(workspace, 1, 0);
         prepRepository.saveWorkspace(workspace);
+        publishDomainEvents(workspace);
         return mapper.toModelAnswerResponse(answer, question);
     }
 
@@ -926,6 +945,7 @@ public class InterviewIntelligenceApplicationService {
             workspace.markReady(AiStatus.FULL);
         }
         prepRepository.saveWorkspace(workspace);
+        publishDomainEvents(workspace);
 
         return mapper.toPracticeEvaluationResponse(saved, question);
     }

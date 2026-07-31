@@ -72,5 +72,10 @@ class InterviewIntelligenceFlywayTest {
                                 "SELECT 1 FROM pg_indexes WHERE indexname = 'idx_ii_mock_sessions_status_updated'")) {
             assertTrue(rs.next(), "V16 idx_ii_mock_sessions_status_updated should exist");
         }
+        try (Connection c = DriverManager.getConnection(
+                        POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+                ResultSet rs = c.getMetaData().getTables(null, "public", "ii_scheduler_locks", null)) {
+            assertTrue(rs.next(), "V17 ii_scheduler_locks should exist");
+        }
     }
 }

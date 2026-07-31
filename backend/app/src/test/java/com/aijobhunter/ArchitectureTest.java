@@ -226,6 +226,18 @@ class ArchitectureTest {
             "com.aijobhunter.documentplatform..",
             "com.aijobhunter.resumeparser..");
 
+    @ArchTest
+    static final ArchRule interview_intelligence_core_should_not_import_foreign_bcs = coreMustNotDependOnForeign(
+            "com.aijobhunter.interviewintelligence",
+            "com.aijobhunter.profileintelligence..",
+            "com.aijobhunter.jobintelligence..",
+            "com.aijobhunter.candidateintelligence..",
+            "com.aijobhunter.resumeoptimizer..",
+            "com.aijobhunter.applicationmanagement..",
+            "com.aijobhunter.documentplatform..",
+            "com.aijobhunter.resumeparser..",
+            "com.aijobhunter.aiplatform..");
+
     /**
      * Application + domain packages of a BC must not depend on foreign BC packages.
      * Infrastructure adapters remain free to map external models (anti-corruption).

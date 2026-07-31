@@ -17,9 +17,10 @@ Application services
   └── InterviewIntelligenceMaintenanceService  (jobs)
            │
 Ports: InterviewAIPort · InterviewPrepRepositoryPort · MockInterviewRepositoryPort
-       ProfileQueryPort · JobQueryPort · InterviewIntelligenceMetrics
+       ProfileQueryPort · JobQueryPort · InterviewIntelligenceMetrics · SchedulerLockPort
            │
 Adapters: AiPlatformInterviewAdapter · JPA repos · Profile/Job ACL · InMemory metrics
+          DbSchedulerLockAdapter (ii_scheduler_locks)
 ```
 
 ## Core flows
@@ -98,13 +99,15 @@ AI may only attach an **explanation** string; it must not invent numeric scores.
 
 ## Background jobs
 
-| Job | Default cadence | Purpose |
-|-----|-----------------|---------|
-| Mock expiry | 30 min | Expire open sessions older than `mock-expiry-hours` |
-| Readiness refresh | 2 h | Recompute readiness for active workspaces |
-| Learning refresh | 6 h | Refresh stale learning plans |
+| Job | Default cadence | Purpose | Multi-instance lock |
+|-----|-----------------|---------|---------------------|
+| Mock expiry | 30 min | Expire open sessions older than `mock-expiry-hours` | `ii.mock_expiry` |
+| Readiness refresh | 2 h | Deterministic readiness recompute (no AI explanation) | `ii.readiness_refresh` |
+| Learning refresh | 6 h | Deterministic stale plan rebuild (no AI assist) | `ii.learning_refresh` |
 
 Disable: `app.interview-intelligence.jobs.enabled=false` (tests/default test profile).
+
+Locks live in `ii_scheduler_locks` (Flyway V17). Domain events use platform `DomainEventPublisher` after successful writes.
 
 ## Metrics
 

@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.aijobhunter.common.security.UserPrincipal;
@@ -11,6 +13,7 @@ import com.aijobhunter.interviewintelligence.application.dto.InterviewIntelligen
 import com.aijobhunter.interviewintelligence.application.mapper.InterviewIntelligenceMapper;
 import com.aijobhunter.interviewintelligence.application.port.InterviewAIPort;
 import com.aijobhunter.interviewintelligence.application.port.InterviewAIPort.LearningPlanAssistResult;
+import com.aijobhunter.common.ddd.DomainEventPublisher;
 import com.aijobhunter.interviewintelligence.infrastructure.metrics.InMemoryInterviewIntelligenceMetrics;
 import com.aijobhunter.interviewintelligence.application.port.JobQueryPort;
 import com.aijobhunter.interviewintelligence.application.port.JobSnapshot;
@@ -58,6 +61,8 @@ class LearningIntelligenceApplicationServiceTest {
     JobQueryPort jobQueryPort;
     @Mock
     InterviewAIPort interviewAIPort;
+    @Mock
+    DomainEventPublisher domainEventPublisher;
 
     LearningIntelligenceApplicationService service;
     UserPrincipal principal;
@@ -75,7 +80,8 @@ class LearningIntelligenceApplicationServiceTest {
                 interviewAIPort,
                 new InterviewIntelligenceMapper(new ObjectMapper().findAndRegisterModules()),
                 new ObjectMapper(),
-                new InMemoryInterviewIntelligenceMetrics());
+                new InMemoryInterviewIntelligenceMetrics(),
+                domainEventPublisher);
         principal = new UserPrincipal(
                 UUID.randomUUID(), UUID.randomUUID(), "u@ex.com", "x", true, Set.of("CANDIDATE"));
         profileId = UUID.randomUUID();
@@ -187,5 +193,53 @@ class LearningIntelligenceApplicationServiceTest {
         var dto = service.updateItem(
                 principal, ws.getId(), item.getId(), new UpdateLearningItemRequest("DONE"));
         assertEquals(LearningItemStatus.DONE.name(), dto.status());
+    }
+
+    @Test
+    void refreshPlanWithoutAiIsDeterministicAndPublishesEvents() {
+        InterviewPrepWorkspace ws = new InterviewPrepWorkspace(
+                UUID.randomUUID(), principal.getTenantId(), principal.getUserId(), profileId, jobId, null);
+        when(prepRepository.findWorkspace(principal.getTenantId(), ws.getId())).thenReturn(Optional.of(ws));
+        when(prepRepository.listQuestions(principal.getTenantId(), ws.getId())).thenReturn(List.of());
+        when(prepRepository.listPracticeAnswersByWorkspace(principal.getTenantId(), ws.getId()))
+                .thenReturn(List.of());
+        when(prepRepository.listModelAnswersForQuestions(any(), any())).thenReturn(List.of());
+        when(prepRepository.listWeaknesses(principal.getTenantId(), ws.getId())).thenReturn(List.of());
+        when(prepRepository.listLearningItems(principal.getTenantId(), ws.getId())).thenReturn(new ArrayList<>());
+        when(mockRepository.listByWorkspace(principal.getTenantId(), ws.getId())).thenReturn(List.of());
+        when(mockRepository.listAnswersForSessions(any(), any())).thenReturn(List.of());
+        when(prepRepository.saveWeaknesses(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(prepRepository.saveLearningItems(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(prepRepository.saveLearningProgress(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(prepRepository.saveWorkspace(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(prepRepository.saveReadinessSnapshot(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var plan = service.refreshPlan(principal, ws.getId(), false);
+
+        assertTrue(plan.totalItems() >= 0);
+        verify(interviewAIPort, never()).assistLearningPlan(any());
+        verify(domainEventPublisher, org.mockito.Mockito.atLeastOnce()).publish(any());
+        verify(domainEventPublisher).publishAll(any());
+    }
+
+    @Test
+    void readinessScoreWithoutAiSkipsAssist() {
+        InterviewPrepWorkspace ws = new InterviewPrepWorkspace(
+                UUID.randomUUID(), principal.getTenantId(), principal.getUserId(), profileId, jobId, null);
+        when(prepRepository.findWorkspace(principal.getTenantId(), ws.getId())).thenReturn(Optional.of(ws));
+        when(prepRepository.listQuestions(any(), any())).thenReturn(List.of());
+        when(prepRepository.listModelAnswersForQuestions(any(), any())).thenReturn(List.of());
+        when(prepRepository.listPracticeAnswersByWorkspace(any(), any())).thenReturn(List.of());
+        when(prepRepository.listLearningItems(any(), any())).thenReturn(List.of());
+        when(mockRepository.listByWorkspace(any(), any())).thenReturn(List.of());
+        when(mockRepository.listAnswersForSessions(any(), any())).thenReturn(List.of());
+        when(prepRepository.saveWorkspace(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(prepRepository.saveReadinessSnapshot(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var readiness = service.readinessScore(principal, ws.getId(), false);
+
+        assertTrue(readiness.overallScore() >= 0 && readiness.overallScore() <= 100);
+        verify(interviewAIPort, never()).assistLearningPlan(any());
+        verify(domainEventPublisher).publishAll(any());
     }
 }
