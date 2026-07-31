@@ -1,0 +1,1826 @@
+openapi: 3.0.3
+info:
+  title: Interview Intelligence API
+  version: 1.0.0
+  description: |
+    Interview preparation workspaces (profile + job scoped).
+    Phase 13 Part 2: workspace CRUD, metadata, progress, stored readiness.
+    Phase 13 Part 3: deterministic question catalog/engine (primary source).
+    Phase 13 Part 4: AI enrichment of deterministic questions (wording, follow-ups,
+    hints, topics, difficulty explanation, intent). Original question body is never replaced.
+    Phase 13 Part 5: AI model answers (ideal answer, key discussion points, important concepts,
+    common mistakes, follow-up topics, suggested duration, confidence). Original question and
+    enrichment are never modified.
+    Phase 13 Part 6: AI practice critique (score user answers vs model answers). Never modifies
+    questions, enrichments, or model answers.
+    Phase 13 Part 7: Mock interview engine (QUICK/STANDARD/DEEP) orchestrating existing question
+    generation and practice critique into timed sessions with summaries.
+    Phase 13 Part 8: Learning Intelligence (skill gaps, learning plans, deterministic readiness,
+    progress tracking).
+    Phase 13 Part 9: Production hardening (indexes, batch queries, scheduled jobs, metrics).
+    Angular UI is a later phase.
+servers:
+  - url: /api/v1
+paths:
+  /interview-intelligence/prep:
+    post:
+      tags: [Interview Intelligence]
+      summary: Create interview prep workspace
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePrepRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepWorkspaceResponse'
+        '409':
+          description: Active workspace already exists for profile+job
+    get:
+      tags: [Interview Intelligence]
+      summary: List my prep workspaces
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PrepWorkspaceSummaryResponse'
+  /interview-intelligence/prep/{prepId}:
+    get:
+      tags: [Interview Intelligence]
+      summary: Get prep workspace
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepWorkspaceResponse'
+        '404':
+          description: Not found
+    delete:
+      tags: [Interview Intelligence]
+      summary: Archive (soft-delete) prep workspace
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '204':
+          description: Deleted
+  /interview-intelligence/prep/{prepId}/metadata:
+    put:
+      tags: [Interview Intelligence]
+      summary: Update company context and interview metadata
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePrepMetadataRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrepWorkspaceResponse'
+  /interview-intelligence/prep/{prepId}/progress:
+    get:
+      tags: [Interview Intelligence]
+      summary: Progress summary
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressSummaryResponse'
+  /interview-intelligence/prep/{prepId}/readiness:
+    get:
+      tags: [Interview Intelligence]
+      summary: Stored readiness status (no scoring algorithm yet)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessStatusResponse'
+  /interview-intelligence/questions/generate/{prepId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: Generate deterministic questions for a prep workspace
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateQuestionsRequest'
+      responses:
+        '200':
+          description: Generated set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneratedQuestionSetResponse'
+  /interview-intelligence/questions/preview:
+    post:
+      tags: [Interview Intelligence]
+      summary: Preview deterministic questions without persisting
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewQuestionsRequest'
+      responses:
+        '200':
+          description: Preview set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewQuestionSetResponse'
+  /interview-intelligence/questions/prep/{prepId}:
+    get:
+      tags: [Interview Intelligence]
+      summary: List stored questions for a prep workspace
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuestionResponse'
+  /interview-intelligence/questions/categories:
+    get:
+      tags: [Interview Intelligence]
+      summary: List catalog categories
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  /interview-intelligence/questions/technologies:
+    get:
+      tags: [Interview Intelligence]
+      summary: List catalog technologies
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  /interview-intelligence/questions/difficulties:
+    get:
+      tags: [Interview Intelligence]
+      summary: List difficulty levels
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  /interview-intelligence/questions/catalog:
+    get:
+      tags: [Interview Intelligence]
+      summary: Catalog metadata
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogMetadataResponse'
+  /interview-intelligence/questions/enrich/{prepId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: AI-enrich deterministic questions (original body preserved)
+      description: |
+        Enriches up to top-K deterministic questions that lack enrichment (or all when force=true).
+        Uses ai-platform only (prompt registry, failover, audit, cost accounting).
+        Never replaces the original deterministic question body.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrichQuestionsRequest'
+      responses:
+        '200':
+          description: Enrichment batch result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrichmentBatchResponse'
+        '400':
+          description: No deterministic questions generated yet
+        '404':
+          description: Prep workspace or job not found
+  /interview-intelligence/questions/re-enrich/{prepId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: Force re-enrichment of deterministic questions
+      description: Same as enrich with force=true (overwrites existing enrichments).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrichQuestionsRequest'
+      responses:
+        '200':
+          description: Enrichment batch result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrichmentBatchResponse'
+        '400':
+          description: No deterministic questions generated yet
+        '404':
+          description: Prep workspace or job not found
+  /interview-intelligence/questions/enriched/{prepId}:
+    get:
+      tags: [Interview Intelligence]
+      summary: List AI enrichments for a prep workspace
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuestionEnrichmentResponse'
+        '404':
+          description: Prep workspace not found
+  /interview-intelligence/model-answers/generate/{prepId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: Generate AI model answers for top-K deterministic questions
+      description: |
+        Generates ideal model answers with key discussion points, important concepts,
+        common mistakes, follow-up topics, and suggested duration.
+        Uses original question + optional enrichment context. Never mutates question or enrichment.
+        Bounded by model-answer-top-k.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateModelAnswersRequest'
+      responses:
+        '200':
+          description: Batch generation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelAnswerBatchResponse'
+        '400':
+          description: No deterministic questions generated yet
+        '404':
+          description: Prep workspace or job not found
+  /interview-intelligence/model-answers/regenerate/{prepId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: Force regenerate AI model answers (top-K)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateModelAnswersRequest'
+      responses:
+        '200':
+          description: Batch generation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelAnswerBatchResponse'
+  /interview-intelligence/model-answers/generate/{prepId}/{questionId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: Generate or refresh a model answer for one question
+      description: Returns cached answer unless force=true.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+        - $ref: '#/components/parameters/questionId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateModelAnswersRequest'
+      responses:
+        '200':
+          description: Model answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelAnswerResponse'
+        '404':
+          description: Prep or question not found
+        '503':
+          description: AI generation unavailable
+  /interview-intelligence/model-answers/{prepId}:
+    get:
+      tags: [Interview Intelligence]
+      summary: List stored model answers for a prep workspace
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelAnswerResponse'
+        '404':
+          description: Prep workspace not found
+  /interview-intelligence/model-answers/{prepId}/{questionId}:
+    get:
+      tags: [Interview Intelligence]
+      summary: Get stored model answer for a question
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+        - $ref: '#/components/parameters/questionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelAnswerResponse'
+        '404':
+          description: Model answer or question not found
+  /interview-intelligence/practice/submit/{prepId}/{questionId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: Submit a practice answer (optionally evaluate immediately)
+      description: |
+        Stores the user answer. When evaluate is true (default), critiques against model answer
+        using ai-platform. Never mutates question, enrichment, or model answer.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+        - $ref: '#/components/parameters/questionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitPracticeRequest'
+      responses:
+        '201':
+          description: Created (and optionally evaluated)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeEvaluationResponse'
+        '400':
+          description: Invalid answer text
+        '404':
+          description: Prep or question not found
+  /interview-intelligence/practice/evaluate/{prepId}/{practiceId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: Evaluate a stored practice answer
+      description: No-op if already evaluated; use re-evaluate to force.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+        - $ref: '#/components/parameters/practiceId'
+      responses:
+        '200':
+          description: Evaluation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeEvaluationResponse'
+        '404':
+          description: Not found
+  /interview-intelligence/practice/re-evaluate/{prepId}/{practiceId}:
+    post:
+      tags: [Interview Intelligence]
+      summary: Force re-evaluate a practice answer
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+        - $ref: '#/components/parameters/practiceId'
+      responses:
+        '200':
+          description: Evaluation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeEvaluationResponse'
+  /interview-intelligence/practice/{prepId}:
+    get:
+      tags: [Interview Intelligence]
+      summary: List practice evaluations for a prep workspace
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PracticeEvaluationResponse'
+  /interview-intelligence/practice/history/{prepId}/{questionId}:
+    get:
+      tags: [Interview Intelligence]
+      summary: Practice evaluation history for a question
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+        - $ref: '#/components/parameters/questionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PracticeEvaluationResponse'
+  /interview-intelligence/practice/answer/{prepId}/{practiceId}:
+    get:
+      tags: [Interview Intelligence]
+      summary: Get a single practice evaluation
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+        - $ref: '#/components/parameters/practiceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeEvaluationResponse'
+        '404':
+          description: Not found
+  /interview-intelligence/mock/sessions:
+    post:
+      tags: [Interview Intelligence Mock]
+      summary: Create mock interview session
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMockSessionRequest'
+      responses:
+        '201':
+          description: Created (READY)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/sessions/{sessionId}/start:
+    post:
+      tags: [Interview Intelligence Mock]
+      summary: Start mock session
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      responses:
+        '200':
+          description: IN_PROGRESS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/sessions/{sessionId}/next:
+    get:
+      tags: [Interview Intelligence Mock]
+      summary: Next unanswered question
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockQuestionItemDto'
+  /interview-intelligence/mock/sessions/{sessionId}/answers:
+    post:
+      tags: [Interview Intelligence Mock]
+      summary: Submit mock answer (reuses practice critique)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitMockAnswerRequest'
+      responses:
+        '200':
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/sessions/{sessionId}/pause:
+    post:
+      tags: [Interview Intelligence Mock]
+      summary: Pause session
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      responses:
+        '200':
+          description: PAUSED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/sessions/{sessionId}/resume:
+    post:
+      tags: [Interview Intelligence Mock]
+      summary: Resume session
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      responses:
+        '200':
+          description: IN_PROGRESS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/sessions/{sessionId}/complete:
+    post:
+      tags: [Interview Intelligence Mock]
+      summary: Complete session and build summary
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      responses:
+        '200':
+          description: COMPLETED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/sessions/{sessionId}/cancel:
+    post:
+      tags: [Interview Intelligence Mock]
+      summary: Cancel session
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      responses:
+        '200':
+          description: CANCELLED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/sessions/{sessionId}:
+    get:
+      tags: [Interview Intelligence Mock]
+      summary: Get session state
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/sessions/{sessionId}/summary:
+    get:
+      tags: [Interview Intelligence Mock]
+      summary: Session summary
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/sessionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MockSessionSummaryResponse'
+  /interview-intelligence/mock/history/prep/{prepId}:
+    get:
+      tags: [Interview Intelligence Mock]
+      summary: History by prep workspace
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/mock/history:
+    get:
+      tags: [Interview Intelligence Mock]
+      summary: My mock session history
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MockSessionResponse'
+  /interview-intelligence/learning/plan/{prepId}:
+    post:
+      tags: [Interview Intelligence Learning]
+      summary: Generate learning plan
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: Plan generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningPlanResponse'
+    get:
+      tags: [Interview Intelligence Learning]
+      summary: Get learning plan
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningPlanResponse'
+  /interview-intelligence/learning/plan/{prepId}/refresh:
+    post:
+      tags: [Interview Intelligence Learning]
+      summary: Refresh learning plan
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: Plan refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningPlanResponse'
+  /interview-intelligence/learning/plan/{prepId}/items/{itemId}:
+    put:
+      tags: [Interview Intelligence Learning]
+      summary: Update learning item status
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLearningItemRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningPlanItemDto'
+  /interview-intelligence/learning/gaps/{prepId}:
+    get:
+      tags: [Interview Intelligence Learning]
+      summary: Skill gap analysis
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillGapsResponse'
+  /interview-intelligence/learning/readiness/{prepId}:
+    get:
+      tags: [Interview Intelligence Learning]
+      summary: Compute readiness score
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessScoreResponse'
+  /interview-intelligence/learning/progress/{prepId}:
+    get:
+      tags: [Interview Intelligence Learning]
+      summary: Learning progress
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningProgressResponse'
+  /interview-intelligence/learning/recommendations/{prepId}/history:
+    get:
+      tags: [Interview Intelligence Learning]
+      summary: Recommendation history
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/prepId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationHistoryResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    prepId:
+      name: prepId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    questionId:
+      name: questionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    practiceId:
+      name: practiceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    sessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CompanyContextDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 300
+        notes:
+          type: string
+          maxLength: 4000
+    InterviewMetaDto:
+      type: object
+      properties:
+        type:
+          type: string
+          maxLength: 32
+          description: PHONE | VIDEO | ONSITE
+        scheduledAt:
+          type: string
+          format: date-time
+    CreatePrepRequest:
+      type: object
+      required: [profileId, jobId]
+      properties:
+        profileId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        companyContext:
+          $ref: '#/components/schemas/CompanyContextDto'
+        interviewMeta:
+          $ref: '#/components/schemas/InterviewMetaDto'
+    UpdatePrepMetadataRequest:
+      type: object
+      properties:
+        companyContext:
+          $ref: '#/components/schemas/CompanyContextDto'
+        interviewMeta:
+          $ref: '#/components/schemas/InterviewMetaDto'
+    PrepWorkspaceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        profileId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        aiStatus:
+          type: string
+        readinessScore:
+          type: number
+        readinessBreakdown:
+          type: object
+          additionalProperties: true
+        companyContext:
+          $ref: '#/components/schemas/CompanyContextDto'
+        interviewMeta:
+          $ref: '#/components/schemas/InterviewMetaDto'
+        profileDisplayName:
+          type: string
+        jobTitle:
+          type: string
+        jobCompany:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PrepWorkspaceSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        profileId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        aiStatus:
+          type: string
+        readinessScore:
+          type: number
+        updatedAt:
+          type: string
+          format: date-time
+    ProgressSummaryResponse:
+      type: object
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        readinessScore:
+          type: number
+        questionCount:
+          type: integer
+        preparedQuestionCount:
+          type: integer
+        learningItemCount:
+          type: integer
+        learningItemsDone:
+          type: integer
+        mockSessionCount:
+          type: integer
+        mocksCompleted:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+    ReadinessStatusResponse:
+      type: object
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
+        readinessScore:
+          type: number
+        readinessBreakdown:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+        aiStatus:
+          type: string
+    GenerateQuestionsRequest:
+      type: object
+      properties:
+        maxQuestions:
+          type: integer
+          minimum: 1
+          maximum: 50
+        seed:
+          type: integer
+          format: int64
+        categories:
+          type: array
+          items:
+            type: string
+        difficulties:
+          type: array
+          items:
+            type: string
+        technologies:
+          type: array
+          items:
+            type: string
+        replaceExisting:
+          type: boolean
+          default: true
+    PreviewQuestionsRequest:
+      type: object
+      required: [profileId, jobId]
+      properties:
+        profileId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        maxQuestions:
+          type: integer
+        seed:
+          type: integer
+          format: int64
+        categories:
+          type: array
+          items:
+            type: string
+        difficulties:
+          type: array
+          items:
+            type: string
+        technologies:
+          type: array
+          items:
+            type: string
+    QuestionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        category:
+          type: string
+        difficulty:
+          type: string
+        body:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        source:
+          type: string
+        confidence:
+          type: string
+        rankOrder:
+          type: integer
+        favorite:
+          type: boolean
+        prepared:
+          type: boolean
+        hidden:
+          type: boolean
+    GeneratedQuestionSetResponse:
+      type: object
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
+        generatedCount:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionResponse'
+    PreviewQuestionSetResponse:
+      type: object
+      properties:
+        profileId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        count:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreviewQuestionDto'
+    PreviewQuestionDto:
+      type: object
+      properties:
+        catalogId:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+        body:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        matchScore:
+          type: integer
+        rankOrder:
+          type: integer
+    CatalogMetadataResponse:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            type: string
+        technologies:
+          type: array
+          items:
+            type: string
+        difficulties:
+          type: array
+          items:
+            type: string
+        experienceLevels:
+          type: array
+          items:
+            type: string
+    EnrichQuestionsRequest:
+      type: object
+      properties:
+        maxQuestions:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Cap for this request (also bounded by server enrich-top-k)
+        force:
+          type: boolean
+          default: false
+          description: When true, re-enrich questions that already have enrichment
+    QuestionEnrichmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        questionId:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        originalBody:
+          type: string
+          description: Unchanged deterministic question body
+        improvedWording:
+          type: string
+          description: AI-suggested clearer wording (does not replace originalBody)
+        followUpQuestions:
+          type: array
+          items:
+            type: string
+        interviewHints:
+          type: array
+          items:
+            type: string
+        discussionTopics:
+          type: array
+          items:
+            type: string
+        difficultyExplanation:
+          type: string
+        questionIntent:
+          type: string
+        confidence:
+          type: string
+        aiProvider:
+          type: string
+        promptName:
+          type: string
+        promptVersion:
+          type: string
+        auditId:
+          type: string
+          format: uuid
+        generatedAt:
+          type: string
+          format: date-time
+    EnrichmentBatchResponse:
+      type: object
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
+        requested:
+          type: integer
+          description: Number of questions targeted for enrichment
+        enriched:
+          type: integer
+          description: Successfully enriched count
+        failed:
+          type: integer
+          description: AI failures / empty responses
+        aiStatus:
+          type: string
+          description: Workspace AI status after batch (e.g. FULL, DEGRADED)
+        enrichments:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionEnrichmentResponse'
+    GenerateModelAnswersRequest:
+      type: object
+      properties:
+        maxQuestions:
+          type: integer
+          minimum: 1
+          maximum: 50
+          description: Cap for this request (also bounded by server model-answer-top-k)
+        force:
+          type: boolean
+          default: false
+          description: When true, regenerate even if a model answer already exists
+    ModelAnswerResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        questionId:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        questionBody:
+          type: string
+          description: Unchanged deterministic question body
+        body:
+          type: string
+          description: Ideal model answer narrative
+        keyDiscussionPoints:
+          type: array
+          items:
+            type: string
+        importantConcepts:
+          type: array
+          items:
+            type: string
+        commonMistakes:
+          type: array
+          items:
+            type: string
+        followUpTopics:
+          type: array
+          items:
+            type: string
+        suggestedDurationSec:
+          type: integer
+          description: Suggested spoken answer duration in seconds
+        confidence:
+          type: string
+        aiProvider:
+          type: string
+        promptName:
+          type: string
+        promptVersion:
+          type: string
+        auditId:
+          type: string
+          format: uuid
+        generatedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ModelAnswerBatchResponse:
+      type: object
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
+        requested:
+          type: integer
+        generated:
+          type: integer
+        failed:
+          type: integer
+        aiStatus:
+          type: string
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelAnswerResponse'
+    SubmitPracticeRequest:
+      type: object
+      required: [answerText]
+      properties:
+        answerText:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        evaluate:
+          type: boolean
+          default: true
+          description: When true (default), run AI critique immediately after submit
+    PracticeEvaluationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        questionId:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        authorUserId:
+          type: string
+          format: uuid
+        modelAnswerId:
+          type: string
+          format: uuid
+        questionBody:
+          type: string
+          description: Unchanged deterministic question body
+        answerText:
+          type: string
+        overallScore:
+          type: number
+          minimum: 0
+          maximum: 100
+        technicalAccuracy:
+          type: number
+        completeness:
+          type: number
+        communicationQuality:
+          type: number
+        evaluationSummary:
+          type: string
+        strengths:
+          type: array
+          items:
+            type: string
+        weaknesses:
+          type: array
+          items:
+            type: string
+        missingConcepts:
+          type: array
+          items:
+            type: string
+        improvementSuggestions:
+          type: array
+          items:
+            type: string
+        followUpPractice:
+          type: array
+          items:
+            type: string
+        confidence:
+          type: string
+        aiProvider:
+          type: string
+        promptName:
+          type: string
+        promptVersion:
+          type: string
+        auditId:
+          type: string
+          format: uuid
+        evaluatedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateMockSessionRequest:
+      type: object
+      required: [prepId]
+      properties:
+        prepId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum: [QUICK, STANDARD, DEEP]
+        questionCount:
+          type: integer
+          minimum: 1
+          maximum: 30
+        technologies:
+          type: array
+          items:
+            type: string
+        difficulties:
+          type: array
+          items:
+            type: string
+        experienceLevel:
+          type: string
+        timeLimitSec:
+          type: integer
+          minimum: 30
+          maximum: 600
+        seed:
+          type: integer
+          format: int64
+        enrichQuestions:
+          type: boolean
+          default: false
+    SubmitMockAnswerRequest:
+      type: object
+      required: [mockItemId, answerText]
+      properties:
+        mockItemId:
+          type: string
+          format: uuid
+        answerText:
+          type: string
+          maxLength: 8000
+        durationSec:
+          type: integer
+    MockQuestionItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        questionId:
+          type: string
+          format: uuid
+        ordinal:
+          type: integer
+        questionBody:
+          type: string
+        timeLimitSec:
+          type: integer
+        answered:
+          type: boolean
+        score:
+          type: number
+    MockQuestionScoreDto:
+      type: object
+      properties:
+        mockItemId:
+          type: string
+          format: uuid
+        questionId:
+          type: string
+          format: uuid
+        ordinal:
+          type: integer
+        category:
+          type: string
+        score:
+          type: number
+        questionSnapshot:
+          type: string
+    MockSessionSummaryDto:
+      type: object
+      properties:
+        totalScore:
+          type: number
+        averageScore:
+          type: number
+        questionCount:
+          type: integer
+        answeredCount:
+          type: integer
+        completionPercent:
+          type: number
+        totalTimeSec:
+          type: integer
+        strongestTopics:
+          type: array
+          items:
+            type: string
+        weakestTopics:
+          type: array
+          items:
+            type: string
+        interviewSummary:
+          type: string
+        perQuestionScores:
+          type: array
+          items:
+            $ref: '#/components/schemas/MockQuestionScoreDto'
+    MockSessionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        prepId:
+          type: string
+          format: uuid
+        ownerUserId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+        status:
+          type: string
+        overallScore:
+          type: number
+        currentOrdinal:
+          type: integer
+        questionCount:
+          type: integer
+        answeredCount:
+          type: integer
+        completionPercent:
+          type: number
+        totalTimeSec:
+          type: integer
+        timeLimitSec:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        pausedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MockQuestionItemDto'
+        summary:
+          $ref: '#/components/schemas/MockSessionSummaryDto'
+    MockSessionSummaryResponse:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        prepId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+        status:
+          type: string
+        summary:
+          $ref: '#/components/schemas/MockSessionSummaryDto'
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+    SkillGapDto:
+      type: object
+      properties:
+        topic:
+          type: string
+        severity:
+          type: string
+        frequency:
+          type: integer
+        sources:
+          type: array
+          items:
+            type: string
+        evidence:
+          type: array
+          items:
+            type: string
+    SkillGapsResponse:
+      type: object
+      properties:
+        prepId:
+          type: string
+          format: uuid
+        gapCount:
+          type: integer
+        gaps:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillGapDto'
+        analyzedAt:
+          type: string
+          format: date-time
+    LearningPlanItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        topic:
+          type: string
+        priority:
+          type: integer
+        estMinutes:
+          type: integer
+        status:
+          type: string
+        recommendation:
+          type: string
+        rationale:
+          type: string
+        relatedQuestionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        planVersion:
+          type: integer
+        completedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    LearningPlanResponse:
+      type: object
+      properties:
+        prepId:
+          type: string
+          format: uuid
+        planVersion:
+          type: integer
+        roadmapSummary:
+          type: string
+        totalItems:
+          type: integer
+        doneItems:
+          type: integer
+        estimatedTotalMinutes:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LearningPlanItemDto'
+        generatedAt:
+          type: string
+          format: date-time
+    UpdateLearningItemRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [TODO, DONE, SKIPPED]
+    ReadinessScoreResponse:
+      type: object
+      properties:
+        prepId:
+          type: string
+          format: uuid
+        overallScore:
+          type: number
+        breakdown:
+          type: object
+          additionalProperties: true
+        explanation:
+          type: string
+        formulaVersion:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        snapshotId:
+          type: string
+          format: uuid
+    LearningProgressEventDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+        learningItemId:
+          type: string
+          format: uuid
+        detail:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    LearningProgressResponse:
+      type: object
+      properties:
+        prepId:
+          type: string
+          format: uuid
+        readinessScore:
+          type: number
+        questionCount:
+          type: integer
+        preparedCount:
+          type: integer
+        modelAnswerCount:
+          type: integer
+        practiceCount:
+          type: integer
+        mockCompletedCount:
+          type: integer
+        learningItemCount:
+          type: integer
+        learningDoneCount:
+          type: integer
+        learningCompletionPct:
+          type: number
+        nextRecommendation:
+          type: string
+        lastPracticeAt:
+          type: string
+          format: date-time
+        recentEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LearningProgressEventDto'
+    RecommendationHistoryResponse:
+      type: object
+      properties:
+        prepId:
+          type: string
+          format: uuid
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/LearningPlanItemDto'

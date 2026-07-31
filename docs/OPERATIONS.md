@@ -42,6 +42,20 @@ When `app.redis.enabled=false` (tests only), `AllowAllRateLimiter` permits traff
 
 See [database.md](database.md). Flyway runs on startup; Hibernate validates.
 
+## Interview Intelligence jobs
+
+Scheduled maintenance (enabled when `app.interview-intelligence.jobs.enabled=true`):
+
+| Job | Config prefix | Default |
+|-----|---------------|---------|
+| Mock session expiry | `mock-expiry-hours`, `mock-expiry-delay-ms` | 48h idle, every 30m |
+| Readiness refresh | `readiness-active-days`, `readiness-refresh-delay-ms` | 14d window, every 2h |
+| Learning plan refresh | `learning-stale-hours`, `learning-refresh-delay-ms` | 72h stale, every 6h |
+
+Test profile disables jobs (`jobs.enabled: false`). On multi-instance deploy, add leader election later to avoid duplicate work.
+
+Metrics: in-process counters via `InterviewIntelligenceMetrics` (see [interview-intelligence.md](interview-intelligence.md)).
+
 ## Logs
 
 Console pattern includes `correlationId`. Propagate `X-Correlation-Id` from the edge when possible.

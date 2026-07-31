@@ -61,6 +61,10 @@
         </dependency>
         <dependency>
             <groupId>com.aijobhunter</groupId>
+            <artifactId>interview-intelligence</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aijobhunter</groupId>
             <artifactId>identity</artifactId>
         </dependency>
         <dependency>

@@ -102,6 +102,23 @@ app:
     ai:
       # Cap AI match explanations to top-K by priority (deterministic scores still for all jobs)
       explain-top-k: ${JOB_INTELLIGENCE_AI_EXPLAIN_TOP_K:5}
+  interview-intelligence:
+    ai:
+      provider: ${INTERVIEW_INTELLIGENCE_AI_PROVIDER:stub}
+      failover: ${INTERVIEW_INTELLIGENCE_AI_FAILOVER:openai,gemini,claude,ollama,stub}
+      enrich-top-k: ${INTERVIEW_INTELLIGENCE_AI_ENRICH_TOP_K:8}
+      model-answer-top-k: ${INTERVIEW_INTELLIGENCE_AI_MODEL_ANSWER_TOP_K:5}
+    jobs:
+      enabled: ${INTERVIEW_INTELLIGENCE_JOBS_ENABLED:true}
+      mock-expiry-hours: ${INTERVIEW_INTELLIGENCE_MOCK_EXPIRY_HOURS:48}
+      mock-expiry-batch-size: ${INTERVIEW_INTELLIGENCE_MOCK_EXPIRY_BATCH:100}
+      readiness-refresh-batch-size: ${INTERVIEW_INTELLIGENCE_READINESS_BATCH:25}
+      readiness-active-days: ${INTERVIEW_INTELLIGENCE_READINESS_ACTIVE_DAYS:14}
+      learning-refresh-batch-size: ${INTERVIEW_INTELLIGENCE_LEARNING_BATCH:15}
+      learning-stale-hours: ${INTERVIEW_INTELLIGENCE_LEARNING_STALE_HOURS:72}
+      mock-expiry-delay-ms: ${INTERVIEW_INTELLIGENCE_MOCK_EXPIRY_DELAY_MS:1800000}
+      readiness-refresh-delay-ms: ${INTERVIEW_INTELLIGENCE_READINESS_DELAY_MS:7200000}
+      learning-refresh-delay-ms: ${INTERVIEW_INTELLIGENCE_LEARNING_DELAY_MS:21600000}
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${SMTP_FROM:noreply@aijobhunter.local}
@@ -225,6 +242,14 @@ app:
     ai:
       provider: stub
       failover: stub
+  interview-intelligence:
+    ai:
+      provider: stub
+      failover: stub
+      enrich-top-k: 5
+      model-answer-top-k: 3
+    jobs:
+      enabled: false
   documents:
     storage:
       provider: local

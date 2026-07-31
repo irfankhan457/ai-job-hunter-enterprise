@@ -55,6 +55,7 @@ This document describes the **as-built** system. For HTTP contracts see [api-ove
 | Frontend (primary) | **Angular 20** + **Angular Material** (`frontend-ng/`) |
 | API docs | **springdoc OpenAPI 3** (`/v3/api-docs`, Swagger UI) |
 | Deploy | **Docker Compose**, Kubernetes manifests + Helm under `deploy/` |
+| Interview prep | **interview-intelligence** module (`ii_*` tables, Flyway V10–V16); see [interview-intelligence.md](interview-intelligence.md) |
 
 Tests use **H2** (`create-drop`) with Flyway disabled; production/local Postgres profiles run Flyway then validate.
 

@@ -32,7 +32,8 @@ class ArchitectureTest {
         "com.aijobhunter.candidateintelligence..",
         "com.aijobhunter.jobintelligence..",
         "com.aijobhunter.resumeoptimizer..",
-        "com.aijobhunter.applicationmanagement.."
+        "com.aijobhunter.applicationmanagement..",
+        "com.aijobhunter.interviewintelligence.."
     };
 
     @ArchTest
