@@ -1,0 +1,610 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Cover Letter Intelligence API
+  version: 0.5.1
+  description: |
+    Phase 16.5 Parts 1–5 + 16.5.1 production remediation.
+    Generation/optimize/review via ai-platform; optional pagination (page/size/sort);
+    Idempotency-Key on write AI/approval endpoints; 409 on version conflicts.
+servers:
+  - url: /
+paths:
+  /api/v1/cover-letter-intelligence/workspaces:
+    post:
+      tags: [Cover Letter Intelligence]
+      summary: Create cover letter workspace
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateWorkspaceRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceResponse' }
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: List my cover letter workspaces
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+        - { $ref: '#/components/parameters/Sort' }
+      responses:
+        '200':
+          description: OK (array when unpaged; PageResponse when page/size provided)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items: { $ref: '#/components/schemas/WorkspaceSummaryResponse' }
+                  - $ref: '#/components/schemas/PageResponse'
+  /api/v1/cover-letter-intelligence/workspaces/{id}:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Get workspace
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceResponse' }
+        '404': { description: Not found }
+    put:
+      tags: [Cover Letter Intelligence]
+      summary: Update workspace preferences / links / template
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateWorkspaceRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceResponse' }
+    delete:
+      tags: [Cover Letter Intelligence]
+      summary: Archive workspace
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '204': { description: Archived }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/versions:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: List versions
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/VersionResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/versions/{versionId}:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Get version
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/WorkspaceId' }
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/generate:
+    post:
+      tags: [Cover Letter Intelligence]
+      summary: Generate AI cover letter (new version)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/WorkspaceId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerateCoverLetterRequest' }
+      responses:
+        '201':
+          description: Generated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GeneratedCoverLetterResponse' }
+        '409': { description: Version conflict }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/regenerate:
+    post:
+      tags: [Cover Letter Intelligence]
+      summary: Regenerate cover letter as a new parent-linked version
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerateCoverLetterRequest' }
+      responses:
+        '201':
+          description: Regenerated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GeneratedCoverLetterResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/generated:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: List AI-generated versions
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/GeneratedCoverLetterResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/generated/{versionId}:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Get AI-generated version with generation metadata
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/WorkspaceId' }
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GeneratedCoverLetterResponse' }
+        '404': { description: Not found }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/optimize:
+    post:
+      tags: [Cover Letter Intelligence]
+      summary: Optimize existing cover letter (scores, suggestions, optional AI wording)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OptimizeCoverLetterRequest' }
+      responses:
+        '200':
+          description: Optimized
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OptimizationResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/quality:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Deterministic quality scores for active/latest version
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualityScoreResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/comparison:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Compare latest two versions
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionComparisonResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/optimization-history:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Optimization history
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OptimizationHistoryResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/review:
+    post:
+      tags: [Cover Letter Intelligence]
+      summary: Review cover letter (deterministic ATS + optional AI explanation)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewRequest' }
+      responses:
+        '200':
+          description: Reviewed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/approve:
+    post:
+      tags: [Cover Letter Intelligence]
+      summary: Approve and finalize a version
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinalVersionResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/reject:
+    post:
+      tags: [Cover Letter Intelligence]
+      summary: Reject a version
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/reviews:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Review history
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReviewResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/ats:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Latest ATS evaluation
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ATSReviewResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/final:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Final/approved version
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinalVersionResponse' }
+  /api/v1/cover-letter-intelligence/workspaces/{id}/export-metadata:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Export metadata only (no file generation)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExportMetadataResponse' }
+  /api/v1/cover-letter-intelligence/templates:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: List templates
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TemplateResponse' }
+  /api/v1/cover-letter-intelligence/dashboard:
+    get:
+      tags: [Cover Letter Intelligence]
+      summary: Dashboard summary
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardResponse' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    WorkspaceId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Sort:
+      name: sort
+      in: query
+      required: false
+      schema: { type: string, example: updatedAt,desc }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, maxLength: 128 }
+  schemas:
+    PageResponse:
+      type: object
+      properties:
+        content: { type: array, items: { type: object } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        first: { type: boolean }
+        last: { type: boolean }
+    CreateWorkspaceRequest:
+      type: object
+      required: [profileId, jobId, title]
+      properties:
+        profileId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        title: { type: string }
+        tone: { type: string }
+        language: { type: string }
+        targetLength: { type: string }
+        structurePrefsJson: { type: string }
+        templateId: { type: string, format: uuid }
+    UpdateWorkspaceRequest:
+      type: object
+      properties:
+        title: { type: string }
+        companyId: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        tone: { type: string }
+        language: { type: string }
+        targetLength: { type: string }
+        structurePrefsJson: { type: string }
+        templateId: { type: string, format: uuid }
+    GenerateCoverLetterRequest:
+      type: object
+      properties:
+        templateId: { type: string, format: uuid }
+        tone: { type: string }
+        language: { type: string }
+        focusNotes: { type: string, maxLength: 2000 }
+        force: { type: boolean }
+    GenerationSummaryResponse:
+      type: object
+      properties:
+        generationId: { type: string, format: uuid }
+        status: { type: string }
+        promptName: { type: string }
+        promptVersion: { type: string }
+        providerId: { type: string }
+        requestId: { type: string }
+        tokensUsed: { type: integer }
+        confidence: { type: number, format: double }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        generatedAt: { type: string, format: date-time }
+    GeneratedCoverLetterResponse:
+      type: object
+      properties:
+        versionId: { type: string, format: uuid }
+        workspaceId: { type: string, format: uuid }
+        versionNumber: { type: integer }
+        body: { type: string }
+        bodyMarkdown: { type: string }
+        tone: { type: string }
+        language: { type: string }
+        source: { type: string }
+        alignmentScore: { type: number, format: double }
+        generationId: { type: string, format: uuid }
+        parentVersionId: { type: string, format: uuid }
+        generatedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        mode: { type: string }
+        generation: { $ref: '#/components/schemas/GenerationSummaryResponse' }
+    OptimizeCoverLetterRequest:
+      type: object
+      properties:
+        versionId: { type: string, format: uuid }
+        compareVersionId: { type: string, format: uuid }
+        focusNotes: { type: string, maxLength: 2000 }
+        applyWording: { type: boolean }
+        forceFullRegenerate: { type: boolean }
+    QualityScoreResponse:
+      type: object
+      properties:
+        workspaceId: { type: string, format: uuid }
+        versionId: { type: string, format: uuid }
+        overallQuality: { type: number, format: double }
+        jobAlignment: { type: number, format: double }
+        companyAlignment: { type: number, format: double }
+        skillCoverage: { type: number, format: double }
+        keywordCoverage: { type: number, format: double }
+        atsCompatibility: { type: number, format: double }
+        readability: { type: number, format: double }
+        professionalTone: { type: number, format: double }
+        lengthScore: { type: number, format: double }
+        grammarConfidence: { type: number, format: double }
+        analyzedAt: { type: string, format: date-time }
+    VersionComparisonResponse:
+      type: object
+      properties:
+        baseLabel: { type: string }
+        targetLabel: { type: string }
+        baseSource: { type: string }
+        targetSource: { type: string }
+        baseVersionId: { type: string, format: uuid }
+        targetVersionId: { type: string, format: uuid }
+        addedSections:
+          type: array
+          items: { type: string }
+        removedSections:
+          type: array
+          items: { type: string }
+        changedParagraphs:
+          type: array
+          items: { type: string }
+        improvementScore: { type: number, format: double }
+        qualityDelta: { type: number, format: double }
+    OptimizationSuggestionResponse:
+      type: object
+      properties:
+        code: { type: string }
+        category: { type: string }
+        message: { type: string }
+        severity: { type: string }
+        priority: { type: integer }
+    OptimizationResponse:
+      type: object
+      properties:
+        optimizationId: { type: string, format: uuid }
+        workspaceId: { type: string, format: uuid }
+        sourceVersionId: { type: string, format: uuid }
+        resultVersionId: { type: string, format: uuid }
+        compareVersionId: { type: string, format: uuid }
+        quality: { $ref: '#/components/schemas/QualityScoreResponse' }
+        suggestions:
+          type: array
+          items: { $ref: '#/components/schemas/OptimizationSuggestionResponse' }
+        comparison: { $ref: '#/components/schemas/VersionComparisonResponse' }
+        mode: { type: string }
+        promptName: { type: string }
+        promptVersion: { type: string }
+        providerId: { type: string }
+        requestId: { type: string }
+        tokensUsed: { type: integer }
+        confidence: { type: number, format: double }
+        createdAt: { type: string, format: date-time }
+    OptimizationHistoryResponse:
+      type: object
+      properties:
+        workspaceId: { type: string, format: uuid }
+        count: { type: integer }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OptimizationResponse' }
+    ReviewRequest:
+      type: object
+      properties:
+        versionId: { type: string, format: uuid }
+        reviewType: { type: string }
+        decision: { type: string }
+        rating: { type: integer }
+        comment: { type: string }
+        includeAiExplanation: { type: boolean }
+    ReviewFindingResponse:
+      type: object
+      properties:
+        code: { type: string }
+        category: { type: string }
+        message: { type: string }
+        severity: { type: string }
+    ReviewResponse:
+      type: object
+      additionalProperties: true
+    ATSReviewResponse:
+      type: object
+      additionalProperties: true
+    ApprovalRequest:
+      type: object
+      properties:
+        versionId: { type: string, format: uuid }
+        reason: { type: string }
+        rating: { type: integer }
+        comment: { type: string }
+    FinalVersionResponse:
+      type: object
+      additionalProperties: true
+    ExportMetadataResponse:
+      type: object
+      properties:
+        workspaceId: { type: string, format: uuid }
+        versionId: { type: string, format: uuid }
+        versionNumber: { type: integer }
+        pdfFilename: { type: string }
+        docxFilename: { type: string }
+        templateName: { type: string }
+        templateId: { type: string, format: uuid }
+        generatedAt: { type: string, format: date-time }
+        exportChecksum: { type: string }
+        tone: { type: string }
+        language: { type: string }
+        status: { type: string }
+    WorkspaceResponse:
+      type: object
+      additionalProperties: true
+    WorkspaceSummaryResponse:
+      type: object
+      additionalProperties: true
+    VersionResponse:
+      type: object
+      additionalProperties: true
+    TemplateResponse:
+      type: object
+      additionalProperties: true
+    DashboardResponse:
+      type: object
+      additionalProperties: true

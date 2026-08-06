@@ -1,0 +1,428 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Company Intelligence API
+  version: 1.0.0
+  description: |
+    Company profiles, AI insights (via ai-platform), watchlist, notes,
+    and links to Job Intelligence jobs and Application Management applications.
+servers:
+  - url: /
+paths:
+  /api/v1/company-intelligence/companies:
+    post:
+      tags: [Company Intelligence]
+      summary: Create company profile
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCompanyRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyResponse' }
+    get:
+      tags: [Company Intelligence]
+      summary: List or search my companies
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CompanySummaryResponse' }
+  /api/v1/company-intelligence/companies/{companyId}:
+    get:
+      tags: [Company Intelligence]
+      summary: Get company
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyResponse' }
+        '404': { description: Not found }
+    put:
+      tags: [Company Intelligence]
+      summary: Update company
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCompanyRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyResponse' }
+    delete:
+      tags: [Company Intelligence]
+      summary: Soft-delete company
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '204': { description: Deleted }
+  /api/v1/company-intelligence/companies/{companyId}/insights:
+    post:
+      tags: [Company Intelligence]
+      summary: Generate AI summary, risk assessment, hiring insights
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiInsightsResponse' }
+    get:
+      tags: [Company Intelligence]
+      summary: Get stored AI insights
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiInsightsResponse' }
+  /api/v1/company-intelligence/companies/{companyId}/notes:
+    post:
+      tags: [Company Intelligence]
+      summary: Add note
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateNoteRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteResponse' }
+    get:
+      tags: [Company Intelligence]
+      summary: List notes
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NoteResponse' }
+  /api/v1/company-intelligence/companies/{companyId}/notes/{noteId}:
+    delete:
+      tags: [Company Intelligence]
+      summary: Soft-delete note
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - name: noteId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted }
+  /api/v1/company-intelligence/watchlist:
+    get:
+      tags: [Company Intelligence]
+      summary: List watchlist
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CompanySummaryResponse' }
+  /api/v1/company-intelligence/watchlist/{companyId}:
+    post:
+      tags: [Company Intelligence]
+      summary: Add to watchlist
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompanyResponse' }
+    delete:
+      tags: [Company Intelligence]
+      summary: Remove from watchlist
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '204': { description: Removed }
+  /api/v1/company-intelligence/companies/{companyId}/jobs:
+    get:
+      tags: [Company Intelligence]
+      summary: List linked jobs
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LinkJobResponse' }
+  /api/v1/company-intelligence/companies/{companyId}/jobs/{jobId}:
+    post:
+      tags: [Company Intelligence]
+      summary: Link Job Intelligence job
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Linked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LinkJobResponse' }
+    delete:
+      tags: [Company Intelligence]
+      summary: Unlink job
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Unlinked }
+  /api/v1/company-intelligence/companies/{companyId}/applications:
+    get:
+      tags: [Company Intelligence]
+      summary: List linked applications
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/CompanyId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LinkApplicationResponse' }
+  /api/v1/company-intelligence/companies/{companyId}/applications/{applicationId}:
+    post:
+      tags: [Company Intelligence]
+      summary: Link Application Management application
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - name: applicationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Linked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LinkApplicationResponse' }
+    delete:
+      tags: [Company Intelligence]
+      summary: Unlink application
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CompanyId' }
+        - name: applicationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Unlinked }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CompanyId:
+      name: companyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    CompanySize:
+      type: string
+      enum: [STARTUP, SMALL, MID, LARGE, ENTERPRISE, UNKNOWN]
+    WorkModel:
+      type: string
+      enum: [REMOTE, HYBRID, ONSITE, UNKNOWN]
+    HiringStatus:
+      type: string
+      enum: [ACTIVE, SELECTIVE, FREEZE, UNKNOWN]
+    InterviewDifficulty:
+      type: string
+      enum: [EASY, MODERATE, HARD, VERY_HARD, UNKNOWN]
+    CreateCompanyRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        domain: { type: string }
+        industry: { type: string }
+        companySize: { $ref: '#/components/schemas/CompanySize' }
+        headquarters: { type: string }
+        officeLocations: { type: array, items: { type: string } }
+        technologyStack: { type: array, items: { type: string } }
+        hiringTrends: { type: array, items: { type: string } }
+        hiringStatus: { $ref: '#/components/schemas/HiringStatus' }
+        salaryMin: { type: integer }
+        salaryMax: { type: integer }
+        salaryCurrency: { type: string }
+        benefits: { type: array, items: { type: string } }
+        workModel: { $ref: '#/components/schemas/WorkModel' }
+        visaSponsorship: { type: boolean }
+        interviewDifficulty: { $ref: '#/components/schemas/InterviewDifficulty' }
+        interviewProcess: { type: array, items: { type: string } }
+        cultureNotes: { type: string }
+        cultureThemes: { type: array, items: { type: string } }
+        websiteUrl: { type: string }
+        description: { type: string }
+        userNotesSummary: { type: string }
+    UpdateCompanyRequest:
+      type: object
+      properties:
+        name: { type: string }
+        domain: { type: string }
+        industry: { type: string }
+        companySize: { $ref: '#/components/schemas/CompanySize' }
+        headquarters: { type: string }
+        officeLocations: { type: array, items: { type: string } }
+        technologyStack: { type: array, items: { type: string } }
+        hiringTrends: { type: array, items: { type: string } }
+        hiringStatus: { $ref: '#/components/schemas/HiringStatus' }
+        salaryMin: { type: integer }
+        salaryMax: { type: integer }
+        salaryCurrency: { type: string }
+        benefits: { type: array, items: { type: string } }
+        workModel: { $ref: '#/components/schemas/WorkModel' }
+        visaSponsorship: { type: boolean }
+        interviewDifficulty: { $ref: '#/components/schemas/InterviewDifficulty' }
+        interviewProcess: { type: array, items: { type: string } }
+        cultureNotes: { type: string }
+        cultureThemes: { type: array, items: { type: string } }
+        websiteUrl: { type: string }
+        description: { type: string }
+        userNotesSummary: { type: string }
+    CompanyResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        domain: { type: string }
+        industry: { type: string }
+        companySize: { $ref: '#/components/schemas/CompanySize' }
+        headquarters: { type: string }
+        officeLocations: { type: array, items: { type: string } }
+        technologyStack: { type: array, items: { type: string } }
+        hiringTrends: { type: array, items: { type: string } }
+        hiringStatus: { $ref: '#/components/schemas/HiringStatus' }
+        salaryMin: { type: integer }
+        salaryMax: { type: integer }
+        salaryCurrency: { type: string }
+        benefits: { type: array, items: { type: string } }
+        workModel: { $ref: '#/components/schemas/WorkModel' }
+        visaSponsorship: { type: boolean }
+        interviewDifficulty: { $ref: '#/components/schemas/InterviewDifficulty' }
+        interviewProcess: { type: array, items: { type: string } }
+        cultureNotes: { type: string }
+        cultureThemes: { type: array, items: { type: string } }
+        websiteUrl: { type: string }
+        description: { type: string }
+        userNotesSummary: { type: string }
+        aiSummary: { type: string }
+        aiRiskAssessment: { type: string }
+        aiHiringInsights: { type: string }
+        aiConfidence: { type: number }
+        aiProvider: { type: string }
+        promptName: { type: string }
+        promptVersion: { type: string }
+        aiGeneratedAt: { type: string, format: date-time }
+        onWatchlist: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CompanySummaryResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        domain: { type: string }
+        industry: { type: string }
+        companySize: { $ref: '#/components/schemas/CompanySize' }
+        hiringStatus: { $ref: '#/components/schemas/HiringStatus' }
+        workModel: { $ref: '#/components/schemas/WorkModel' }
+        onWatchlist: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+    AiInsightsResponse:
+      type: object
+      properties:
+        companyId: { type: string, format: uuid }
+        aiSummary: { type: string }
+        aiRiskAssessment: { type: string }
+        aiHiringInsights: { type: string }
+        aiConfidence: { type: number }
+        aiProvider: { type: string }
+        promptName: { type: string }
+        promptVersion: { type: string }
+        aiGeneratedAt: { type: string, format: date-time }
+    CreateNoteRequest:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string }
+    NoteResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        authorUserId: { type: string, format: uuid }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LinkJobResponse:
+      type: object
+      properties:
+        companyId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        jobTitle: { type: string }
+        linkedAt: { type: string, format: date-time }
+    LinkApplicationResponse:
+      type: object
+      properties:
+        companyId: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        status: { type: string }
+        linkedAt: { type: string, format: date-time }

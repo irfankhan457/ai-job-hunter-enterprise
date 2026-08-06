@@ -1,0 +1,429 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Recruiter Intelligence API
+  version: 1.0.0
+  description: Recruiter contacts, communications, follow-ups, favorites, AI insights (ai-platform).
+servers:
+  - url: /
+paths:
+  /api/v1/recruiter-intelligence/recruiters:
+    post:
+      tags: [Recruiter Intelligence]
+      summary: Create recruiter contact
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRecruiterRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecruiterResponse' }
+    get:
+      tags: [Recruiter Intelligence]
+      summary: List or search recruiters
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RecruiterSummaryResponse' }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}:
+    get:
+      tags: [Recruiter Intelligence]
+      summary: Get recruiter
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecruiterResponse' }
+    put:
+      tags: [Recruiter Intelligence]
+      summary: Update recruiter
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateRecruiterRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecruiterResponse' }
+    delete:
+      tags: [Recruiter Intelligence]
+      summary: Soft-delete recruiter
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '204': { description: Deleted }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/companies/{companyId}:
+    post:
+      tags: [Recruiter Intelligence]
+      summary: Associate company
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/RecruiterId' }
+        - name: companyId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecruiterResponse' }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/insights:
+    post:
+      tags: [Recruiter Intelligence]
+      summary: Generate AI insights
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiInsightsResponse' }
+    get:
+      tags: [Recruiter Intelligence]
+      summary: Get stored AI insights
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiInsightsResponse' }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/notes:
+    post:
+      tags: [Recruiter Intelligence]
+      summary: Add note
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateNoteRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteResponse' }
+    get:
+      tags: [Recruiter Intelligence]
+      summary: List notes
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '200':
+          description: OK
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/notes/{noteId}:
+    delete:
+      tags: [Recruiter Intelligence]
+      summary: Delete note
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/RecruiterId' }
+        - name: noteId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/communications:
+    post:
+      tags: [Recruiter Intelligence]
+      summary: Log communication
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCommunicationRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommunicationResponse' }
+    get:
+      tags: [Recruiter Intelligence]
+      summary: List communications
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '200': { description: OK }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/follow-ups:
+    post:
+      tags: [Recruiter Intelligence]
+      summary: Schedule follow-up
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateFollowUpRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowUpResponse' }
+    get:
+      tags: [Recruiter Intelligence]
+      summary: List follow-ups for recruiter
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '200': { description: OK }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/follow-ups/{followUpId}:
+    put:
+      tags: [Recruiter Intelligence]
+      summary: Update follow-up
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/RecruiterId' }
+        - name: followUpId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateFollowUpRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowUpResponse' }
+  /api/v1/recruiter-intelligence/follow-ups:
+    get:
+      tags: [Recruiter Intelligence]
+      summary: List my open follow-ups
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/recruiter-intelligence/favorites:
+    get:
+      tags: [Recruiter Intelligence]
+      summary: List favorites
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/recruiter-intelligence/favorites/{recruiterId}:
+    post:
+      tags: [Recruiter Intelligence]
+      summary: Add favorite
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecruiterResponse' }
+    delete:
+      tags: [Recruiter Intelligence]
+      summary: Remove favorite
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '204': { description: Removed }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/applications:
+    get:
+      tags: [Recruiter Intelligence]
+      summary: List linked applications
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/RecruiterId' }]
+      responses:
+        '200': { description: OK }
+  /api/v1/recruiter-intelligence/recruiters/{recruiterId}/applications/{applicationId}:
+    post:
+      tags: [Recruiter Intelligence]
+      summary: Link application
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/RecruiterId' }
+        - name: applicationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Linked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LinkApplicationResponse' }
+    delete:
+      tags: [Recruiter Intelligence]
+      summary: Unlink application
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/RecruiterId' }
+        - name: applicationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Unlinked }
+  /api/v1/recruiter-intelligence/analytics:
+    get:
+      tags: [Recruiter Intelligence]
+      summary: Recruiter analytics
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalyticsResponse' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    RecruiterId:
+      name: recruiterId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    RecruiterStatus:
+      type: string
+      enum: [ACTIVE, WARM, COLD, DO_NOT_CONTACT, ARCHIVED]
+    RecruiterPriority:
+      type: string
+      enum: [LOW, MEDIUM, HIGH, CRITICAL]
+    CreateRecruiterRequest:
+      type: object
+      required: [fullName]
+      properties:
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        linkedinUrl: { type: string }
+        title: { type: string }
+        companyId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/RecruiterStatus' }
+        priority: { $ref: '#/components/schemas/RecruiterPriority' }
+        tags: { type: array, items: { type: string } }
+        relationshipScore: { type: number }
+        rating: { type: integer }
+        nextFollowUpAt: { type: string, format: date-time }
+        notesSummary: { type: string }
+    UpdateRecruiterRequest:
+      type: object
+      properties:
+        fullName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        linkedinUrl: { type: string }
+        title: { type: string }
+        companyId: { type: string, format: uuid }
+        clearCompany: { type: boolean }
+        status: { $ref: '#/components/schemas/RecruiterStatus' }
+        priority: { $ref: '#/components/schemas/RecruiterPriority' }
+        tags: { type: array, items: { type: string } }
+        relationshipScore: { type: number }
+        rating: { type: integer }
+        nextFollowUpAt: { type: string, format: date-time }
+        notesSummary: { type: string }
+    RecruiterResponse:
+      type: object
+      additionalProperties: true
+    RecruiterSummaryResponse:
+      type: object
+      additionalProperties: true
+    AiInsightsResponse:
+      type: object
+      properties:
+        recruiterId: { type: string, format: uuid }
+        aiSummary: { type: string }
+        communicationInsights: { type: string }
+        aiConfidence: { type: number }
+        aiProvider: { type: string }
+        promptName: { type: string }
+        promptVersion: { type: string }
+        aiGeneratedAt: { type: string, format: date-time }
+    CreateNoteRequest:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string }
+    NoteResponse:
+      type: object
+      additionalProperties: true
+    CreateCommunicationRequest:
+      type: object
+      required: [channel, direction]
+      properties:
+        channel: { type: string, enum: [EMAIL, PHONE, LINKEDIN, MEETING, OTHER] }
+        direction: { type: string, enum: [OUTBOUND, INBOUND] }
+        subject: { type: string }
+        body: { type: string }
+        occurredAt: { type: string, format: date-time }
+        applicationId: { type: string, format: uuid }
+    CommunicationResponse:
+      type: object
+      additionalProperties: true
+    CreateFollowUpRequest:
+      type: object
+      required: [dueAt]
+      properties:
+        dueAt: { type: string, format: date-time }
+        reminderAt: { type: string, format: date-time }
+        message: { type: string }
+    UpdateFollowUpRequest:
+      type: object
+      properties:
+        dueAt: { type: string, format: date-time }
+        reminderAt: { type: string, format: date-time }
+        status: { type: string, enum: [OPEN, COMPLETED, CANCELLED] }
+        message: { type: string }
+    FollowUpResponse:
+      type: object
+      additionalProperties: true
+    LinkApplicationResponse:
+      type: object
+      properties:
+        recruiterId: { type: string, format: uuid }
+        applicationId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        status: { type: string }
+        linkedAt: { type: string, format: date-time }
+    AnalyticsResponse:
+      type: object
+      properties:
+        totalRecruiters: { type: integer }
+        activeRecruiters: { type: integer }
+        favorites: { type: integer }
+        openFollowUps: { type: integer }
+        averageRelationshipScore: { type: number }
+        totalCommunicationsSampled: { type: integer }

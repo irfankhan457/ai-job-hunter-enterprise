@@ -1,0 +1,158 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — Analytics Dashboard API
+  version: 1.0.0
+  description: Cross-BC analytics aggregated via ACL ports; snapshot history.
+servers:
+  - url: /
+paths:
+  /api/v1/analytics-dashboard/executive:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Executive dashboard
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/funnel:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Application funnel
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/status-breakdown:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Status breakdown
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/interviews:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Interview statistics
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/resume-optimization:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Resume optimization history (from applications)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/readiness-trend:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Readiness trend
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/practice-trend:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Practice score trend
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/mock-trend:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Mock interview trend
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/learning-progress:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Learning progress
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/recruiters:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Recruiter activity
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/companies:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Company watchlist summary
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/ai-usage:
+    get:
+      tags: [Analytics Dashboard]
+      summary: AI usage statistics
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/success-rates:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Success / response / offer ratios
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/activity/monthly:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Monthly activity
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/activity/weekly:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Weekly activity
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/productivity:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Personal productivity
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/export:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Export full dashboard JSON
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/snapshots:
+    post:
+      tags: [Analytics Dashboard]
+      summary: Create snapshot
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+    get:
+      tags: [Analytics Dashboard]
+      summary: List snapshots
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /api/v1/analytics-dashboard/snapshots/{snapshotId}:
+    get:
+      tags: [Analytics Dashboard]
+      summary: Get snapshot
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: snapshotId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: OK }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

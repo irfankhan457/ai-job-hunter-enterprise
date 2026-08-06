@@ -1,0 +1,465 @@
+openapi: 3.0.3
+info:
+  title: AI Job Hunter — AI Career Coach API
+  version: 0.5.0
+  description: |
+    Phase 16.4 Part 5 — continuous progress tracking & coaching.
+    Scores/tips are deterministic; AI enriches narratives only
+    (prompts career.coach.analysis / roadmap / progress v1.0.0).
+servers:
+  - url: /
+paths:
+  /api/v1/ai-career-coach/workspaces:
+    post:
+      tags: [AI Career Coach]
+      summary: Create career coach workspace
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCareerWorkspaceRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerWorkspaceResponse' }
+    get:
+      tags: [AI Career Coach]
+      summary: List my workspaces
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CareerWorkspaceSummaryResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}:
+    get:
+      tags: [AI Career Coach]
+      summary: Get workspace
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerWorkspaceResponse' }
+        '404': { description: Not found }
+    put:
+      tags: [AI Career Coach]
+      summary: Update workspace / goal / roadmap metadata
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCareerWorkspaceRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerWorkspaceResponse' }
+    delete:
+      tags: [AI Career Coach]
+      summary: Archive workspace
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '204': { description: Archived }
+  /api/v1/ai-career-coach/workspaces/{id}/progress:
+    get:
+      tags: [AI Career Coach]
+      summary: Progress summary
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerProgressResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/analyze:
+    post:
+      tags: [AI Career Coach]
+      summary: Run coaching analysis (deterministic + optional AI enrichment)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: Analysis complete
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerAnalysisResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/analysis:
+    get:
+      tags: [AI Career Coach]
+      summary: Get latest stored coaching analysis
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerAnalysisResponse' }
+        '404': { description: No analysis stored }
+  /api/v1/ai-career-coach/workspaces/{id}/recommendations:
+    get:
+      tags: [AI Career Coach]
+      summary: List coaching recommendations
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CareerRecommendationResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/roadmap/generate:
+    post:
+      tags: [AI Career Coach]
+      summary: Generate multi-horizon roadmap and goals
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: Action plan generated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerActionPlanResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/roadmap:
+    get:
+      tags: [AI Career Coach]
+      summary: Get latest multi-horizon roadmap action plan
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerActionPlanResponse' }
+        '404': { description: No roadmap }
+  /api/v1/ai-career-coach/workspaces/{id}/goals:
+    get:
+      tags: [AI Career Coach]
+      summary: List career goals
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CareerGoalResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/goals/{goalId}:
+    put:
+      tags: [AI Career Coach]
+      summary: Update a career goal
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/WorkspaceId' }
+        - name: goalId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCareerGoalRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerGoalResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/milestones/{milestoneId}/complete:
+    post:
+      tags: [AI Career Coach]
+      summary: Complete a milestone
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/WorkspaceId' }
+        - name: milestoneId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Completed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerMilestoneResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/progress/refresh:
+    post:
+      tags: [AI Career Coach]
+      summary: Refresh progress tracking and continuous coaching
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: Progress refreshed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerCoachResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/progress/history:
+    get:
+      tags: [AI Career Coach]
+      summary: Progress history and trend snapshots
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerProgressHistoryResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/coach:
+    get:
+      tags: [AI Career Coach]
+      summary: Latest continuous coaching advice
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerCoachResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/health:
+    get:
+      tags: [AI Career Coach]
+      summary: Career health scores
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerHealthResponse' }
+  /api/v1/ai-career-coach/workspaces/{id}/momentum:
+    get:
+      tags: [AI Career Coach]
+      summary: Career momentum and trend deltas
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/WorkspaceId' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerMomentumResponse' }
+  /api/v1/ai-career-coach/dashboard:
+    get:
+      tags: [AI Career Coach]
+      summary: Career coach dashboard
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CareerDashboardResponse' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    WorkspaceId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    CreateCareerWorkspaceRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        profileId: { type: string, format: uuid }
+        horizon:
+          type: string
+          enum: [THREE_MONTHS, SIX_MONTHS, ONE_YEAR, TWO_YEARS, FIVE_YEARS, OPEN]
+        targetRoles:
+          type: array
+          items: { type: string }
+        preferencesJson: { type: string }
+        initialGoal: { $ref: '#/components/schemas/UpdateCareerGoalRequest' }
+        roadmapTitle: { type: string }
+    UpdateCareerGoalRequest:
+      type: object
+      properties:
+        goalId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        targetRole: { type: string }
+        targetDate: { type: string, format: date }
+        priority: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        status: { type: string, enum: [OPEN, IN_PROGRESS, ACHIEVED, DROPPED] }
+        successCriteriaJson: { type: string }
+    UpdateCareerWorkspaceRequest:
+      type: object
+      properties:
+        title: { type: string }
+        profileId: { type: string, format: uuid }
+        horizon:
+          type: string
+          enum: [THREE_MONTHS, SIX_MONTHS, ONE_YEAR, TWO_YEARS, FIVE_YEARS, OPEN]
+        targetRoles:
+          type: array
+          items: { type: string }
+        preferencesJson: { type: string }
+        goal: { $ref: '#/components/schemas/UpdateCareerGoalRequest' }
+        roadmapTitle: { type: string }
+        roadmapSummary: { type: string }
+    CareerWorkspaceResponse:
+      type: object
+      additionalProperties: true
+    CareerWorkspaceSummaryResponse:
+      type: object
+      additionalProperties: true
+    CareerProgressResponse:
+      type: object
+      additionalProperties: true
+    CareerDashboardResponse:
+      type: object
+      additionalProperties: true
+    CareerGoalDto:
+      type: object
+      additionalProperties: true
+    CareerRoadmapDto:
+      type: object
+      additionalProperties: true
+    CareerMilestoneDto:
+      type: object
+      additionalProperties: true
+    CareerRecommendationDto:
+      type: object
+      additionalProperties: true
+    CareerStrengthDto:
+      type: object
+      properties:
+        text: { type: string }
+        source: { type: string }
+    CareerWeaknessDto:
+      type: object
+      properties:
+        text: { type: string }
+        source: { type: string }
+    CareerGapDto:
+      type: object
+      properties:
+        skill: { type: string }
+        reason: { type: string }
+        severity: { type: string }
+    CareerNextActionDto:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        priority: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        ordinal: { type: integer }
+    CareerAnalysisResponse:
+      type: object
+      properties:
+        workspaceId: { type: string, format: uuid }
+        summary: { type: string }
+        strengths:
+          type: array
+          items: { $ref: '#/components/schemas/CareerStrengthDto' }
+        weaknesses:
+          type: array
+          items: { $ref: '#/components/schemas/CareerWeaknessDto' }
+        skillGaps:
+          type: array
+          items: { $ref: '#/components/schemas/CareerGapDto' }
+        recommendations:
+          type: array
+          items: { $ref: '#/components/schemas/CareerRecommendationDto' }
+        nextActions:
+          type: array
+          items: { $ref: '#/components/schemas/CareerNextActionDto' }
+        shortTermGoals:
+          type: array
+          items: { type: string }
+        longTermGoals:
+          type: array
+          items: { type: string }
+        confidence: { type: number }
+        generatedAt: { type: string, format: date-time }
+        mode: { type: string, enum: [DETERMINISTIC, AI_ENRICHED] }
+        aiExplanation: { type: string }
+        providerId: { type: string }
+        promptName: { type: string }
+        promptVersion: { type: string }
+        requestId: { type: string }
+        tokensUsed: { type: integer }
+    CareerRecommendationResponse:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        workspaceId: { type: string, format: uuid }
+        category: { type: string }
+        title: { type: string }
+        body: { type: string }
+        priority: { type: string }
+        status: { type: string }
+        deepLink: { type: string }
+        source: { type: string }
+        confidence: { type: number }
+        generatedAt: { type: string, format: date-time }
+    CareerMilestoneResponse:
+      type: object
+      additionalProperties: true
+    CareerGoalResponse:
+      type: object
+      additionalProperties: true
+    CareerRoadmapResponse:
+      type: object
+      additionalProperties: true
+    CareerActionPlanResponse:
+      type: object
+      properties:
+        workspaceId: { type: string, format: uuid }
+        roadmaps:
+          type: array
+          items: { $ref: '#/components/schemas/CareerRoadmapResponse' }
+        goals:
+          type: array
+          items: { $ref: '#/components/schemas/CareerGoalResponse' }
+        sequencingExplanation: { type: string }
+        motivation: { type: string }
+        mode: { type: string, enum: [DETERMINISTIC, AI_ENRICHED] }
+        providerId: { type: string }
+        promptName: { type: string }
+        promptVersion: { type: string }
+        requestId: { type: string }
+        tokensUsed: { type: integer }
+        generatedAt: { type: string, format: date-time }
+    CareerProgressHistoryResponse:
+      type: object
+      additionalProperties: true
+    CareerCoachResponse:
+      type: object
+      additionalProperties: true
+    CareerHealthResponse:
+      type: object
+      additionalProperties: true
+    CareerMomentumResponse:
+      type: object
+      additionalProperties: true

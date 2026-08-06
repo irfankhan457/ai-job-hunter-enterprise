@@ -33,7 +33,12 @@ class ArchitectureTest {
         "com.aijobhunter.jobintelligence..",
         "com.aijobhunter.resumeoptimizer..",
         "com.aijobhunter.applicationmanagement..",
-        "com.aijobhunter.interviewintelligence.."
+        "com.aijobhunter.interviewintelligence..",
+        "com.aijobhunter.companyintelligence..",
+        "com.aijobhunter.recruiterintelligence..",
+        "com.aijobhunter.analyticsdashboard..",
+        "com.aijobhunter.aicareercoach..",
+        "com.aijobhunter.coverletterintelligence.."
     };
 
     @ArchTest
@@ -236,7 +241,87 @@ class ArchitectureTest {
             "com.aijobhunter.applicationmanagement..",
             "com.aijobhunter.documentplatform..",
             "com.aijobhunter.resumeparser..",
-            "com.aijobhunter.aiplatform..");
+            "com.aijobhunter.aiplatform..",
+            "com.aijobhunter.companyintelligence..");
+
+    @ArchTest
+    static final ArchRule company_intelligence_core_should_not_import_foreign_bcs = coreMustNotDependOnForeign(
+            "com.aijobhunter.companyintelligence",
+            "com.aijobhunter.profileintelligence..",
+            "com.aijobhunter.jobintelligence..",
+            "com.aijobhunter.candidateintelligence..",
+            "com.aijobhunter.resumeoptimizer..",
+            "com.aijobhunter.applicationmanagement..",
+            "com.aijobhunter.documentplatform..",
+            "com.aijobhunter.resumeparser..",
+            "com.aijobhunter.aiplatform..",
+            "com.aijobhunter.interviewintelligence..",
+            "com.aijobhunter.recruiterintelligence..");
+
+    @ArchTest
+    static final ArchRule recruiter_intelligence_core_should_not_import_foreign_bcs = coreMustNotDependOnForeign(
+            "com.aijobhunter.recruiterintelligence",
+            "com.aijobhunter.profileintelligence..",
+            "com.aijobhunter.jobintelligence..",
+            "com.aijobhunter.candidateintelligence..",
+            "com.aijobhunter.resumeoptimizer..",
+            "com.aijobhunter.applicationmanagement..",
+            "com.aijobhunter.documentplatform..",
+            "com.aijobhunter.resumeparser..",
+            "com.aijobhunter.aiplatform..",
+            "com.aijobhunter.interviewintelligence..",
+            "com.aijobhunter.companyintelligence..",
+            "com.aijobhunter.analyticsdashboard..");
+
+    @ArchTest
+    static final ArchRule analytics_dashboard_core_should_not_import_foreign_bcs = coreMustNotDependOnForeign(
+            "com.aijobhunter.analyticsdashboard",
+            "com.aijobhunter.profileintelligence..",
+            "com.aijobhunter.jobintelligence..",
+            "com.aijobhunter.candidateintelligence..",
+            "com.aijobhunter.resumeoptimizer..",
+            "com.aijobhunter.applicationmanagement..",
+            "com.aijobhunter.documentplatform..",
+            "com.aijobhunter.resumeparser..",
+            "com.aijobhunter.aiplatform..",
+            "com.aijobhunter.interviewintelligence..",
+            "com.aijobhunter.companyintelligence..",
+            "com.aijobhunter.recruiterintelligence..",
+            "com.aijobhunter.aicareercoach..");
+
+    @ArchTest
+    static final ArchRule ai_career_coach_core_should_not_import_foreign_bcs = coreMustNotDependOnForeign(
+            "com.aijobhunter.aicareercoach",
+            "com.aijobhunter.profileintelligence..",
+            "com.aijobhunter.jobintelligence..",
+            "com.aijobhunter.candidateintelligence..",
+            "com.aijobhunter.resumeoptimizer..",
+            "com.aijobhunter.applicationmanagement..",
+            "com.aijobhunter.documentplatform..",
+            "com.aijobhunter.resumeparser..",
+            "com.aijobhunter.aiplatform..",
+            "com.aijobhunter.interviewintelligence..",
+            "com.aijobhunter.companyintelligence..",
+            "com.aijobhunter.recruiterintelligence..",
+            "com.aijobhunter.analyticsdashboard..",
+            "com.aijobhunter.coverletterintelligence..");
+
+    @ArchTest
+    static final ArchRule cover_letter_intelligence_core_should_not_import_foreign_bcs = coreMustNotDependOnForeign(
+            "com.aijobhunter.coverletterintelligence",
+            "com.aijobhunter.profileintelligence..",
+            "com.aijobhunter.jobintelligence..",
+            "com.aijobhunter.candidateintelligence..",
+            "com.aijobhunter.resumeoptimizer..",
+            "com.aijobhunter.applicationmanagement..",
+            "com.aijobhunter.documentplatform..",
+            "com.aijobhunter.resumeparser..",
+            "com.aijobhunter.aiplatform..",
+            "com.aijobhunter.interviewintelligence..",
+            "com.aijobhunter.companyintelligence..",
+            "com.aijobhunter.recruiterintelligence..",
+            "com.aijobhunter.analyticsdashboard..",
+            "com.aijobhunter.aicareercoach..");
 
     /**
      * Application + domain packages of a BC must not depend on foreign BC packages.

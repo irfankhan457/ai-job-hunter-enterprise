@@ -177,6 +177,12 @@ flowchart TB
 | `job-intelligence` | Job normalize + match | V6 | `/api/v1/job-intelligence` |
 | `resume-optimizer` | Resume optimization snapshots | V7 | `/api/v1/resume-optimizer` |
 | `application-management` | **Canonical** application engine | V8 | **`/api/v1/applications`** |
+| `interview-intelligence` | Interview prep / mock / learning | V10–V17 | `/api/v1/interview-intelligence` |
+| `company-intelligence` | Company profiles, AI insights, watchlist | V18 | `/api/v1/company-intelligence` |
+| `recruiter-intelligence` | Recruiter CRM, timeline, follow-ups | V19 | `/api/v1/recruiter-intelligence` |
+| `analytics-dashboard` | Cross-BC analytics + snapshots | V20 | `/api/v1/analytics-dashboard` |
+| `ai-career-coach` | Career coach workspaces, goals, roadmaps, progress coaching | V21 | `/api/v1/ai-career-coach` |
+| `cover-letter-intelligence` | Cover letter workspaces, AI generate/optimize/review, ATS, approval, export metadata | V22–V25 | `/api/v1/cover-letter-intelligence` |
 
 ---
 

@@ -17,6 +17,12 @@ COPY candidate-intelligence/pom.xml candidate-intelligence/pom.xml
 COPY job-intelligence/pom.xml job-intelligence/pom.xml
 COPY resume-optimizer/pom.xml resume-optimizer/pom.xml
 COPY application-management/pom.xml application-management/pom.xml
+COPY interview-intelligence/pom.xml interview-intelligence/pom.xml
+COPY company-intelligence/pom.xml company-intelligence/pom.xml
+COPY recruiter-intelligence/pom.xml recruiter-intelligence/pom.xml
+COPY analytics-dashboard/pom.xml analytics-dashboard/pom.xml
+COPY ai-career-coach/pom.xml ai-career-coach/pom.xml
+COPY cover-letter-intelligence/pom.xml cover-letter-intelligence/pom.xml
 COPY identity/pom.xml identity/pom.xml
 COPY profile/pom.xml profile/pom.xml
 COPY jobs/pom.xml jobs/pom.xml

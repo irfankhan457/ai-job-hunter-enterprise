@@ -65,6 +65,26 @@
         </dependency>
         <dependency>
             <groupId>com.aijobhunter</groupId>
+            <artifactId>company-intelligence</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aijobhunter</groupId>
+            <artifactId>recruiter-intelligence</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aijobhunter</groupId>
+            <artifactId>analytics-dashboard</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aijobhunter</groupId>
+            <artifactId>ai-career-coach</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aijobhunter</groupId>
+            <artifactId>cover-letter-intelligence</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aijobhunter</groupId>
             <artifactId>identity</artifactId>
         </dependency>
         <dependency>

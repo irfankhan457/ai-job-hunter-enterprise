@@ -32,6 +32,11 @@
         <module>resume-optimizer</module>
         <module>application-management</module>
         <module>interview-intelligence</module>
+        <module>company-intelligence</module>
+        <module>recruiter-intelligence</module>
+        <module>analytics-dashboard</module>
+        <module>ai-career-coach</module>
+        <module>cover-letter-intelligence</module>
         <module>identity</module>
         <module>profile</module>
         <module>jobs</module>
@@ -126,6 +131,31 @@
             <dependency>
                 <groupId>com.aijobhunter</groupId>
                 <artifactId>interview-intelligence</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aijobhunter</groupId>
+                <artifactId>company-intelligence</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aijobhunter</groupId>
+                <artifactId>recruiter-intelligence</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aijobhunter</groupId>
+                <artifactId>analytics-dashboard</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aijobhunter</groupId>
+                <artifactId>ai-career-coach</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aijobhunter</groupId>
+                <artifactId>cover-letter-intelligence</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
